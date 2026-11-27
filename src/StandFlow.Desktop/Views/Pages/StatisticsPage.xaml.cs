@@ -12,6 +12,8 @@ namespace StandFlow.Desktop.Views.Pages;
 
 public partial class StatisticsPage
 {
+    private Window? _window;
+
     public StatisticsPage(StatisticsViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -19,6 +21,7 @@ public partial class StatisticsPage
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        IsVisibleChanged += (_, _) => ViewModel.SetVisible(IsShown());
     }
 
     public StatisticsViewModel ViewModel { get; }
@@ -28,14 +31,22 @@ public partial class StatisticsPage
         HostFit.Apply(this, Root);
         ApplicationThemeManager.Changed += OnThemeChanged;
         ApplyChartTheme();
-        await ViewModel.AttachAsync();
+        _window = Window.GetWindow(this);
+        if (_window is not null) _window.StateChanged += OnWindowStateChanged;
+        await ViewModel.AttachAsync(IsShown());
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         ApplicationThemeManager.Changed -= OnThemeChanged;
+        if (_window is not null) _window.StateChanged -= OnWindowStateChanged;
+        _window = null;
         ViewModel.Detach();
     }
+
+    private bool IsShown() => IsVisible && _window?.WindowState != WindowState.Minimized;
+
+    private void OnWindowStateChanged(object? sender, EventArgs e) => ViewModel.SetVisible(IsShown());
 
     private void OnThemeChanged(ApplicationTheme theme, Color accent) => ApplyChartTheme();
 

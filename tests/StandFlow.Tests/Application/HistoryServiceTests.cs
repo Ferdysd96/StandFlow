@@ -125,4 +125,59 @@ public class HistoryServiceTests
         Assert.Equal(Utc(9, 5), list[2].EndUtc);
         Assert.Empty(await h.History.GetAsync(Day.AddDays(1), Day.AddDays(1)));
     }
+
+    [Fact]
+    public async Task Edit_type_only_keeps_subsecond_instants_and_contiguity()
+    {
+        await using var h = await CreateAsync();
+        var a = await h.SeedAsync(10, 0, 11, 0);
+        var b = await h.SeedAsync(11, 0, 12, 0);
+        var boundary = Utc(11) + TimeSpan.FromMilliseconds(400);
+        var segA = (await h.Db.Activity.GetSegmentAsync(a, Ct))!;
+        segA.EndUtc = boundary;
+        await h.Db.Activity.UpsertSegmentAsync(segA, Ct);
+        var segB = (await h.Db.Activity.GetSegmentAsync(b, Ct))!;
+        segB.StartUtc = boundary;
+        await h.Db.Activity.UpsertSegmentAsync(segB, Ct);
+
+        // El diálogo envía 11:00:00 (sin sub-segundos): no debe solaparse con A ni mover el instante.
+        var edit = new SegmentEdit(b, ActivityType.Standing, Local(11), Local(12), SegmentStatus.EndedEarly);
+        Assert.Equal(EditError.None, await h.History.EditAsync(edit));
+
+        var after = (await h.Db.Activity.GetSegmentAsync(b, Ct))!;
+        Assert.Equal(boundary, after.StartUtc);
+        Assert.Equal(Utc(12), after.EndUtc);
+        Assert.Equal(ActivityType.Standing, after.Type);
+        Assert.Equal(SegmentStatus.EndedEarly, after.Status);
+    }
+
+    [Fact]
+    public async Task Edit_status_only_in_ambiguous_hour_keeps_first_occurrence()
+    {
+        await using var h = await CreateAsync();
+        // Zona UTC con fin de horario de verano el 30-11-2026: de 02:00 (verano) a 01:00 → 01:00-02:00 ocurre dos veces.
+        h.Clock.LocalZone = TimeZoneInfo.CreateCustomTimeZone("T-DST", TimeSpan.Zero, "T-DST", "T-DST", "T-DST-D",
+        [
+            TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+                new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), TimeSpan.FromHours(1),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 1),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 30)),
+        ]);
+        var id = await h.SeedAsync(10, 0, 11, 0);
+        // Primera ocurrencia (verano, +1): 01:30-01:50 local = 00:30-00:50 UTC.
+        var first = new DateTimeOffset(2026, 11, 30, 0, 30, 0, TimeSpan.Zero);
+        var seg = (await h.Db.Activity.GetSegmentAsync(id, Ct))!;
+        seg.StartUtc = first;
+        seg.EndUtc = first.AddMinutes(20);
+        await h.Db.Activity.UpsertSegmentAsync(seg, Ct);
+
+        var start = new DateTime(2026, 11, 30, 1, 30, 0);
+        var edit = new SegmentEdit(id, ActivityType.Sitting, start, start.AddMinutes(20), SegmentStatus.Skipped);
+        Assert.Equal(EditError.None, await h.History.EditAsync(edit));
+
+        var after = (await h.Db.Activity.GetSegmentAsync(id, Ct))!;
+        Assert.Equal(first, after.StartUtc);
+        Assert.Equal(first.AddMinutes(20), after.EndUtc);
+        Assert.Equal(SegmentStatus.Skipped, after.Status);
+    }
 }

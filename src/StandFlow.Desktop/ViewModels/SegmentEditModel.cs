@@ -25,7 +25,13 @@ public sealed partial class SegmentEditModel : ObservableObject
         _startTime = start.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         _endDate = end.Date;
         _endTime = end.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        (_origStart, _origEnd, _origStartText, _origEndText) = (start, end, _startTime, _endTime);
     }
+
+    private readonly DateTime _origStart;
+    private readonly DateTime _origEnd;
+    private readonly string _origStartText;
+    private readonly string _origEndText;
 
     public Guid Id { get; }
 
@@ -65,7 +71,10 @@ public sealed partial class SegmentEditModel : ObservableObject
             return null;
         }
 
-        return new SegmentEdit(Id, SelectedType.Value, sd.Date + st, ed.Date + et, SelectedStatus.Value);
+        // Campo sin tocar: se envía la hora original con toda su precisión (el texto solo llega a segundos).
+        var startLocal = sd.Date == _origStart.Date && StartTime == _origStartText ? _origStart : sd.Date + st;
+        var endLocal = ed.Date == _origEnd.Date && EndTime == _origEndText ? _origEnd : ed.Date + et;
+        return new SegmentEdit(Id, SelectedType.Value, startLocal, endLocal, SelectedStatus.Value);
     }
 
     private static bool TryTime(string text, out TimeSpan time) =>

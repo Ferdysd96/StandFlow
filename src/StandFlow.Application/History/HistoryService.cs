@@ -54,8 +54,8 @@ public sealed class HistoryService(IActivityRepository activity, SessionService 
             return EditError.InProgress;
 
         var zone = clock.LocalZone;
-        var start = SegmentMapping.LocalToUtc(e.StartLocal, zone);
-        var end = SegmentMapping.LocalToUtc(e.EndLocal, zone);
+        var start = ResolveInstant(e.StartLocal, seg.StartUtc, zone);
+        var end = ResolveInstant(e.EndLocal, seg.EndUtc.Value, zone);
         if (end <= start) return EditError.EndBeforeStart;
 
         if (await activity.OverlapsAsync(start, end, seg.Id)) return EditError.Overlaps;
@@ -108,6 +108,20 @@ public sealed class HistoryService(IActivityRepository activity, SessionService 
         if (current.Engine.SegmentId is not { } id) return null;
         return current.TodaySegments.FirstOrDefault(r => r.Id == id && r.Status == SegmentStatus.InProgress);
     }
+
+    /// <summary>
+    /// El diálogo trabaja a precisión de segundos y sin offset: si la hora pedida coincide (al segundo) con la local del
+    /// instante guardado, se conserva ese instante exacto (sub-segundos y la ocurrencia correcta de una hora ambigua).
+    /// </summary>
+    internal static DateTimeOffset ResolveInstant(DateTime requestedLocal, DateTimeOffset stored, TimeZoneInfo zone)
+    {
+        var storedLocal = TimeZoneInfo.ConvertTime(stored, zone).DateTime;
+        return TruncateToSecond(storedLocal) == TruncateToSecond(requestedLocal)
+            ? stored
+            : SegmentMapping.LocalToUtc(requestedLocal, zone);
+    }
+
+    private static DateTime TruncateToSecond(DateTime d) => new(d.Ticks - d.Ticks % TimeSpan.TicksPerSecond);
 
     private async Task AfterChangeAsync()
     {

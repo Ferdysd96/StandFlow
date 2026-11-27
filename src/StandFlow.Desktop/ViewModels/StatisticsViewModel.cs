@@ -46,6 +46,7 @@ public sealed partial class StatisticsViewModel : SectionViewModel
     private readonly RefreshThrottle _throttle;
 
     private bool _attached;
+    private bool _visible = true;
     private int _version;
     private StatisticsResult? _result;
     private int _goalMinutes;
@@ -156,17 +157,35 @@ public sealed partial class StatisticsViewModel : SectionViewModel
 
     private void Reload()
     {
-        if (_attached) _ = LoadAsync(silent: false);
+        if (_attached && _visible) _ = LoadAsync(silent: false);
     }
 
     /// <summary>Se llama desde <c>Loaded</c> de la página: suscribe y carga. Idempotente.</summary>
-    public async Task AttachAsync()
+    public async Task AttachAsync(bool shown)
     {
         if (_attached) return;
         _attached = true;
+        _visible = shown;
         _history.Changed += OnHistoryChanged;
         _session.Changed += OnSessionChanged;
-        await LoadAsync(silent: false);
+        if (shown) await LoadAsync(silent: false);
+    }
+
+    /// <summary>
+    /// La página informa si se ve (página visible y ventana ni oculta en la bandeja ni minimizada). Oculta no se
+    /// consulta nada; al volver a verse se recarga una vez.
+    /// </summary>
+    public void SetVisible(bool visible)
+    {
+        if (_visible == visible) return;
+        _visible = visible;
+        if (!visible)
+        {
+            _throttle.Cancel();
+            return;
+        }
+
+        if (_attached) _ = LoadAsync(silent: true);
     }
 
     /// <summary>Se llama desde <c>Unloaded</c>: evita fugas de suscripción a servicios singleton.</summary>
@@ -182,12 +201,12 @@ public sealed partial class StatisticsViewModel : SectionViewModel
 
     private void OnHistoryChanged(object? sender, EventArgs e) => _ui.Post(() =>
     {
-        if (_attached) _ = LoadAsync(silent: true);
+        if (_attached && _visible) _ = LoadAsync(silent: true);
     });
 
     private void OnSessionChanged(object? sender, EventArgs e) => _ui.Post(() =>
     {
-        if (_attached) _throttle.Request();
+        if (_attached && _visible) _throttle.Request();
     });
 
     private async Task LoadAsync(bool silent)
@@ -196,7 +215,14 @@ public sealed partial class StatisticsViewModel : SectionViewModel
         DateOnly? from = null, to = null;
         if (period == StatsPeriod.Custom)
         {
-            if (FromDate is not { } f || ToDate is not { } t) return;
+            if (FromDate is not { } f || ToDate is not { } t)
+            {
+                _version++;
+                IsLoading = false;
+                ShowError(Strings.InvalidDates);
+                return;
+            }
+
             from = DateOnly.FromDateTime(f);
             to = DateOnly.FromDateTime(t);
             if (from > to)
@@ -391,8 +417,23 @@ public sealed partial class StatisticsViewModel : SectionViewModel
             var count = await Background.RunAsync(async () =>
             {
                 var segments = await _history.GetAsync(r.From, r.To);
-                await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-                await CsvExporter.WriteAsync(stream, segments, zone);
+                // Se escribe en un temporal y se mueve al final: un fallo no deja un CSV a medias ni pisa uno previo.
+                var temp = path + ".tmp";
+                try
+                {
+                    await using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        await CsvExporter.WriteAsync(stream, segments, zone);
+                    }
+
+                    File.Move(temp, path, overwrite: true);
+                }
+                catch
+                {
+                    try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    throw;
+                }
+
                 return segments.Count;
             });
             _snackbar.Show(

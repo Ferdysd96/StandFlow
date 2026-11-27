@@ -643,6 +643,9 @@ Detalles en:
   <data name="LoadFailed" xml:space="preserve">
     <value>No se pudieron cargar los datos. Revisa el registro de la aplicación e inténtalo de nuevo.</value>
   </data>
+  <data name="InvalidDates" xml:space="preserve">
+    <value>Selecciona la fecha inicial y la final.</value>
+  </data>
   <data name="InvalidRange" xml:space="preserve">
     <value>La fecha inicial no puede ser posterior a la final.</value>
   </data>

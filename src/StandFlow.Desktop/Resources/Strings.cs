@@ -213,6 +213,7 @@ public static class Strings
     public static string ExportDoneTitle => Get(nameof(ExportDoneTitle));
     public static string ExportErrorTitle => Get(nameof(ExportErrorTitle));
     public static string LoadFailed => Get(nameof(LoadFailed));
+    public static string InvalidDates => Get(nameof(InvalidDates));
     public static string InvalidRange => Get(nameof(InvalidRange));
     public static string HistoryColDate => Get(nameof(HistoryColDate));
     public static string HistoryColActivity => Get(nameof(HistoryColActivity));
