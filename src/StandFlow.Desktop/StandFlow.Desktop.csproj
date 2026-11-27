@@ -5,6 +5,7 @@
     <AssemblyName>StandFlow</AssemblyName>
     <RootNamespace>StandFlow.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\Assets\standflow.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WPF-UI" />
