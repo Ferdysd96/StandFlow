@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using StandFlow.Application;
 using StandFlow.Application.Profiles;
 using StandFlow.Application.Sessions;
+using StandFlow.Application.Settings;
 using StandFlow.Domain;
 using StandFlow.Domain.Timer;
 using StandFlow.Infrastructure.Persistence;
@@ -24,6 +25,7 @@ public class ProfileServiceTests
         public FakeScheduler Scheduler { get; private set; } = null!;
         public SessionService Session { get; private set; } = null!;
         public ProfileService Profiles { get; private set; } = null!;
+        public SettingsGate Gate { get; } = new();
 
         public static async Task<Harness> CreateAsync()
         {
@@ -32,7 +34,7 @@ public class ProfileServiceTests
             h.Scheduler = new FakeScheduler(h.Clock);
             h.Session = new SessionService(h.Clock, db.Settings, db.Profiles, db.Activity, db.Snapshots, h.Scheduler,
                 new FakeNotificationService(), new FakeSoundPlayer(), NullLogger<SessionService>.Instance);
-            h.Profiles = new ProfileService(db.Profiles, db.Settings, h.Session);
+            h.Profiles = new ProfileService(db.Profiles, db.Settings, h.Session, h.Gate);
             return h;
         }
 
@@ -133,5 +135,38 @@ public class ProfileServiceTests
         await h.Session.SkipAsync();
         Assert.Equal(ActivityType.Standing, h.Session.Current.Engine.Current);
         Assert.Equal(M(10), h.Session.Current.Engine.Planned);
+    }
+
+    [Fact]
+    public async Task Update_active_custom_keeps_current_segment_and_applies_to_next()
+    {
+        await using var h = await Harness.CreateAsync();
+        await h.Profiles.SetActiveAsync(Seed.CustomId);
+        await h.Session.InitializeAsync(Ct);
+        await h.Session.StartDayAsync(ActivityType.Sitting);
+        await h.Scheduler.RunForAsync(M(10));
+
+        var p = (await h.Db.Profiles.GetAsync(Seed.CustomId, Ct))!;
+        p.SittingMinutes = 25;
+        p.StandingMinutes = 15;
+        await h.Profiles.UpdateAsync(p);
+
+        Assert.Equal(M(60), h.Session.Current.Engine.Planned);
+        await h.Session.SkipAsync();
+        Assert.Equal(ActivityType.Standing, h.Session.Current.Engine.Current);
+        Assert.Equal(M(15), h.Session.Current.Engine.Planned);
+    }
+
+    [Fact]
+    public async Task Delete_custom_inactive_profile_succeeds_and_raises_changed()
+    {
+        await using var h = await Harness.CreateAsync();
+        var raised = 0;
+        h.Profiles.Changed += (_, _) => raised++;
+
+        await h.Profiles.DeleteAsync(Seed.CustomId);
+
+        Assert.Null(await h.Db.Profiles.GetAsync(Seed.CustomId, Ct));
+        Assert.Equal(1, raised);
     }
 }

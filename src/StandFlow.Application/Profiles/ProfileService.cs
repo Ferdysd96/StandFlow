@@ -10,15 +10,14 @@ namespace StandFlow.Application.Profiles;
 public sealed class ProfileService(
     IProfileRepository profiles,
     ISettingsRepository settings,
-    SessionService session)
+    SessionService session,
+    SettingsGate gate)
 {
     public const int MaxNameLength = 40;
     public const int MinMinutes = 1;
     public const int MaxMinutes = 240;
 
     private const string BuiltInMessage = "Los perfiles integrados no se pueden modificar; duplícalo para personalizarlo.";
-
-    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public event EventHandler? Changed;
 
@@ -31,14 +30,20 @@ public sealed class ProfileService(
             ?? throw new ValidationException("El perfil activo ya no existe.");
     }
 
-    public Task SetActiveAsync(Guid id) => RunAsync(async () =>
+    public async Task SetActiveAsync(Guid id)
     {
-        var profile = await profiles.GetAsync(id) ?? throw new ValidationException("El perfil no existe.");
-        var s = await settings.GetAsync();
-        s.ActiveProfileId = id;
-        await settings.SaveAsync(s);
-        await session.ApplySettingsAsync(SettingsService.Copy(s), profile.ToDurations());
-    });
+        UserSettings? applied = null;
+        await RunAsync(async () =>
+        {
+            var profile = await profiles.GetAsync(id) ?? throw new ValidationException("El perfil no existe.");
+            var s = await settings.GetAsync();
+            s.ActiveProfileId = id;
+            await settings.SaveAsync(s);
+            await session.ApplySettingsAsync(SettingsService.Copy(s), profile.ToDurations());
+            applied = SettingsService.Copy(s);
+        });
+        if (applied is not null) gate.Raise(this, applied);
+    }
 
     public Task<RoutineProfile> CreateAsync(string name, RoutineDurations d) => RunAsync(async () =>
     {
@@ -157,9 +162,9 @@ public sealed class ProfileService(
     private async Task<T> RunAsync<T>(Func<Task<T>> action)
     {
         T result;
-        await _gate.WaitAsync();
+        await gate.Semaphore.WaitAsync();
         try { result = await action(); }
-        finally { _gate.Release(); }
+        finally { gate.Semaphore.Release(); }
         Changed?.Invoke(this, EventArgs.Empty);
         return result;
     }

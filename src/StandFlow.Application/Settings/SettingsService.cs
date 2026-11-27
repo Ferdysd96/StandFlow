@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using StandFlow.Application.Abstractions;
 using StandFlow.Application.Sessions;
 using StandFlow.Domain;
@@ -10,11 +12,15 @@ public sealed class SettingsService(
     ISettingsRepository settings,
     IProfileRepository profiles,
     IAutoStartService autoStart,
-    SessionService session)
+    SessionService session,
+    SettingsGate gate,
+    ILogger<SettingsService> logger)
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-
-    public event EventHandler<UserSettings>? Changed;
+    public event EventHandler<UserSettings>? Changed
+    {
+        add => gate.Changed += value;
+        remove => gate.Changed -= value;
+    }
 
     public Task<UserSettings> GetAsync() => settings.GetAsync();
 
@@ -22,18 +28,22 @@ public sealed class SettingsService(
     {
         Validate(s);
         UserSettings saved;
-        await _gate.WaitAsync();
+        await gate.Semaphore.WaitAsync();
         try
         {
-            var profile = await profiles.GetAsync(s.ActiveProfileId)
+            var stored = await settings.GetAsync();
+            var profile = await profiles.GetAsync(stored.ActiveProfileId)
                 ?? throw new ValidationException("El perfil activo no existe.");
+            // El cambio de perfil es responsabilidad exclusiva de ProfileService.
             saved = Copy(s);
+            saved.ActiveProfileId = stored.ActiveProfileId;
             await settings.SaveAsync(saved);
-            autoStart.SetEnabled(s.StartWithWindows);
-            await session.ApplySettingsAsync(Copy(s), profile.ToDurations());
+            try { autoStart.SetEnabled(s.StartWithWindows); }
+            catch (Exception ex) { logger.LogError(ex, "No se pudo cambiar el inicio con Windows."); }
+            await session.ApplySettingsAsync(Copy(saved), profile.ToDurations());
         }
-        finally { _gate.Release(); }
-        Changed?.Invoke(this, Copy(saved));
+        finally { gate.Semaphore.Release(); }
+        gate.Raise(this, Copy(saved));
     }
 
     internal static UserSettings Copy(UserSettings s) => new()
@@ -68,6 +78,8 @@ public sealed class SettingsService(
         if (s.IdleThresholdMinutes is < 1 or > 60) errors.Add("El umbral de inactividad debe estar entre 1 y 60 minutos.");
         if (s.DailyStandingGoalMinutes is < 0 or > 600) errors.Add("El objetivo de tiempo de pie debe estar entre 0 y 600 minutos.");
         if (s.DailyMovementGoalMinutes is < 0 or > 600) errors.Add("El objetivo de movimiento debe estar entre 0 y 600 minutos.");
+        if (!Enum.IsDefined(s.TransitionMode)) errors.Add("El modo de transición no es válido.");
+        if (!Enum.IsDefined(s.Theme)) errors.Add("El tema no es válido.");
         if (s.WorkEnd <= s.WorkStart) errors.Add("La hora de fin de jornada debe ser posterior a la de inicio.");
         if (s.WorkDays == DayOfWeekFlags.None) errors.Add("Selecciona al menos un día laboral.");
         if (errors.Count > 0) throw new ValidationException(errors);

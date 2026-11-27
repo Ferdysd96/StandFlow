@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using StandFlow.Application;
+using StandFlow.Application.Profiles;
 using StandFlow.Application.Sessions;
 using StandFlow.Application.Settings;
 using StandFlow.Domain;
@@ -21,6 +22,7 @@ public class SettingsServiceTests
         public FakeAutoStartService AutoStart { get; } = new();
         public SessionService Session { get; private set; } = null!;
         public SettingsService Settings { get; private set; } = null!;
+        public ProfileService Profiles { get; private set; } = null!;
 
         public static async Task<Harness> CreateAsync()
         {
@@ -30,7 +32,9 @@ public class SettingsServiceTests
             h.Session = new SessionService(clock, db.Settings, db.Profiles, db.Activity, db.Snapshots,
                 new FakeScheduler(clock), new FakeNotificationService(), new FakeSoundPlayer(),
                 NullLogger<SessionService>.Instance);
-            h.Settings = new SettingsService(db.Settings, db.Profiles, h.AutoStart, h.Session);
+            var gate = new SettingsGate();
+            h.Settings = new SettingsService(db.Settings, db.Profiles, h.AutoStart, h.Session, gate, NullLogger<SettingsService>.Instance);
+            h.Profiles = new ProfileService(db.Profiles, db.Settings, h.Session, gate);
             return h;
         }
 
@@ -90,6 +94,58 @@ public class SettingsServiceTests
         var s = await h.Settings.GetAsync();
         s.SoundVolume = 101;
         s.SnoozeMinutes = 0;
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => h.Settings.SaveAsync(s));
+        Assert.Equal(2, ex.Errors.Count);
+    }
+
+    [Fact]
+    public async Task Save_with_stale_active_profile_keeps_stored_profile()
+    {
+        await using var h = await Harness.CreateAsync();
+        var stale = await h.Settings.GetAsync();
+        await h.Profiles.SetActiveAsync(StandFlow.Infrastructure.Persistence.Seed.BeginnerId);
+
+        stale.SoundVolume = 10;
+        await h.Settings.SaveAsync(stale);
+
+        var stored = await h.Db.Settings.GetAsync(Ct);
+        Assert.Equal(StandFlow.Infrastructure.Persistence.Seed.BeginnerId, stored.ActiveProfileId);
+        Assert.Equal(10, stored.SoundVolume);
+    }
+
+    [Fact]
+    public async Task Set_active_raises_settings_changed()
+    {
+        await using var h = await Harness.CreateAsync();
+        UserSettings? raised = null;
+        h.Settings.Changed += (_, v) => raised = v;
+        await h.Profiles.SetActiveAsync(StandFlow.Infrastructure.Persistence.Seed.BalancedId);
+        Assert.Equal(StandFlow.Infrastructure.Persistence.Seed.BalancedId, raised?.ActiveProfileId);
+    }
+
+    [Fact]
+    public async Task Autostart_failure_does_not_block_save_or_changed()
+    {
+        await using var h = await Harness.CreateAsync();
+        h.AutoStart.ThrowOnSet = true;
+        var s = await h.Settings.GetAsync();
+        s.SoundVolume = 15;
+        var raised = false;
+        h.Settings.Changed += (_, _) => raised = true;
+
+        await h.Settings.SaveAsync(s);
+
+        Assert.True(raised);
+        Assert.Equal(15, (await h.Db.Settings.GetAsync(Ct)).SoundVolume);
+    }
+
+    [Fact]
+    public async Task Undefined_enum_values_rejected()
+    {
+        await using var h = await Harness.CreateAsync();
+        var s = await h.Settings.GetAsync();
+        s.Theme = (AppTheme)99;
+        s.TransitionMode = (TransitionMode)99;
         var ex = await Assert.ThrowsAsync<ValidationException>(() => h.Settings.SaveAsync(s));
         Assert.Equal(2, ex.Errors.Count);
     }

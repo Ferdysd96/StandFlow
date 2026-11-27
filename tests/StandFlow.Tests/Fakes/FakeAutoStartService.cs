@@ -6,6 +6,7 @@ internal sealed class FakeAutoStartService : IAutoStartService
 {
     public bool Enabled { get; private set; }
     public int SetCalls { get; private set; }
+    public bool ThrowOnSet { get; set; }
 
     public bool IsEnabled() => Enabled;
 
@@ -13,5 +14,6 @@ internal sealed class FakeAutoStartService : IAutoStartService
     {
         Enabled = enabled;
         SetCalls++;
+        if (ThrowOnSet) throw new InvalidOperationException("fallo simulado");
     }
 }
