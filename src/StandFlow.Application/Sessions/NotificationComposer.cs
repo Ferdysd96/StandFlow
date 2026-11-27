@@ -51,17 +51,23 @@ public static class NotificationComposer
             {
                 var reminder = due.Kind == NotificationKind.TransitionReminder;
                 var (title, body) = TransitionTexts(due, d, elapsed);
+                var extend = new NotificationButton(Messages.ButtonExtend5, NotificationAction.Extend5);
+                // En modo Auto el motor ya pasó a la actividad siguiente: confirmar o posponer no harían nada.
+                IReadOnlyList<NotificationButton> buttons = s.TransitionMode == TransitionMode.Auto
+                    ? [extend]
+                    :
+                    [
+                        new NotificationButton(Messages.ButtonConfirm, NotificationAction.Confirm),
+                        new NotificationButton(Format(Messages.ButtonSnooze, s.SnoozeMinutes), NotificationAction.Snooze),
+                        extend,
+                    ];
                 return new NotificationRequest(
                     NotificationCategory.Transition,
                     title,
                     reminder ? Messages.TransitionReminderBody : body,
                     tag,
                     due.SegmentId,
-                    [
-                        new NotificationButton(Messages.ButtonConfirm, NotificationAction.Confirm),
-                        new NotificationButton(Format(Messages.ButtonSnooze, s.SnoozeMinutes), NotificationAction.Snooze),
-                        new NotificationButton(Messages.ButtonExtend5, NotificationAction.Extend5),
-                    ],
+                    buttons,
                     reminder ? SoundCue.Reminder : SoundCue.Transition);
             }
 

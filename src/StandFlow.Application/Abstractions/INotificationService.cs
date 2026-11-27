@@ -19,6 +19,10 @@ public record NotificationRequest(
 
 public record NotificationActivation(NotificationAction Action, Guid? SegmentId);
 
+/// <summary>
+/// Toasts del sistema. SessionService llama a <see cref="Show"/> y <see cref="Remove"/> fuera de su semáforo, pero
+/// en el hilo del comando o del timer: las implementaciones no deben bloquear (encolar al dispatcher, no esperar).
+/// </summary>
 public interface INotificationService
 {
     void Show(NotificationRequest r);

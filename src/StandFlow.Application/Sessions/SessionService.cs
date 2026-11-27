@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
 using Microsoft.Extensions.Logging;
@@ -19,7 +20,8 @@ namespace StandFlow.Application.Sessions;
 /// <remarks>
 /// <para>Todos los comandos y el callback del timer pasan por un <see cref="SemaphoreSlim"/>(1): nunca corren dos
 /// a la vez (Review Focus 4). <see cref="Changed"/> se dispara después de liberar el semáforo y fuera del hilo
-/// de UI; <see cref="Current"/> es una instantánea inmutable que se reemplaza de forma atómica.</para>
+/// de UI; <see cref="Current"/> es una instantánea inmutable que se reemplaza de forma atómica. Los toasts y
+/// sonidos se encolan durante el comando y se entregan, en orden, después de liberar el semáforo.</para>
 /// <para>El servicio se suscribe a <see cref="INotificationService.Activated"/> y despacha las acciones de los
 /// toasts con <see cref="HandleActivationAsync"/>; la acción <see cref="NotificationAction.Open"/> la atiende la UI.</para>
 /// </remarks>
@@ -46,6 +48,10 @@ public sealed class SessionService : IAsyncDisposable
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _publishLock = new();
+    private readonly Lock _dispatchLock = new();
+
+    // Toasts y sonidos generados bajo _gate; se entregan en orden tras liberarlo (AfterRelease).
+    private readonly ConcurrentQueue<Action> _outbox = new();
 
     // Estado protegido por _gate.
     private TimerEngine? _engine;
@@ -91,6 +97,9 @@ public sealed class SessionService : IAsyncDisposable
 
     public SessionSnapshotView Current => Volatile.Read(ref _current);
 
+    /// <summary>Para pruebas: true mientras un comando o checkpoint tiene tomado el semáforo.</summary>
+    internal bool IsBusy => _gate.CurrentCount == 0;
+
     /// <summary>El usuario eligió "Seguir trabajando" en la jornada abierta (desactiva el fin por inactividad).</summary>
     public bool KeepWorkingChosen
     {
@@ -117,6 +126,7 @@ public sealed class SessionService : IAsyncDisposable
     /// <summary>Carga configuración y perfil, restaura la instantánea (§6), aplica sus efectos y programa el timer.</summary>
     public async Task InitializeAsync(CancellationToken ct = default)
     {
+        var changed = false;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -156,15 +166,25 @@ public sealed class SessionService : IAsyncDisposable
             _engine = engine;
             _lastRecovery = outcome == RecoveryOutcome.NothingToRestore ? null : outcome;
             _logger.LogInformation("Sesión inicializada: recuperación {Outcome}, estado {State}.", outcome, engine.View.State);
+            changed = true;
 
-            await CommitAsync(fx, exiting: false, ct).ConfigureAwait(false);
+            try
+            {
+                await CommitAsync(fx, exiting: false, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // El motor ya está cargado: los checkpoints deben seguir aunque falle esta primera persistencia.
+                _logger.LogError(ex, "Error al persistir la restauración de la sesión.");
+                TryReschedule();
+                throw;
+            }
         }
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     public Task StartDayAsync(ActivityType initial) => ExecuteAsync(e => e.StartDay(initial));
@@ -182,7 +202,7 @@ public sealed class SessionService : IAsyncDisposable
     {
         var segmentId = e.View.SegmentId;
         var fx = e.Extend(TimeSpan.FromMinutes(minutes));
-        if (fx.Count > 0 && segmentId is { } id) _notifications.Remove(NotificationComposer.SegmentTag(id));
+        if (fx.Count > 0 && segmentId is { } id) RemoveToast(NotificationComposer.SegmentTag(id));
         return fx;
     });
 
@@ -197,6 +217,7 @@ public sealed class SessionService : IAsyncDisposable
     /// <summary>"Seguir trabajando": desactiva el fin por inactividad de esta jornada (la medianoche aplica igual).</summary>
     public async Task KeepWorkingAsync()
     {
+        var changed = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -209,15 +230,15 @@ public sealed class SessionService : IAsyncDisposable
                 PublishLocked(_current);
             }
 
-            _notifications.Remove(NotificationComposer.EndPromptTag);
+            changed = true;
+            RemoveToast(NotificationComposer.EndPromptTag);
             await SaveSnapshotAsync(engine.ToSnapshot(), exiting: false, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     /// <summary>Pausa automática (inactividad, bloqueo, suspensión); con Idle, <paramref name="since"/> es el último input.</summary>
@@ -242,19 +263,20 @@ public sealed class SessionService : IAsyncDisposable
     /// <summary>"Salir" (§6): pausa AppClosed, guarda la instantánea como salida voluntaria y detiene el timer.</summary>
     public async Task ExitAsync()
     {
+        var changed = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_engine is null || _closed) return;
+            changed = true;
             // AppExit puede no devolver efectos (p. ej. en pausa Manual); la instantánea se guarda igual.
             await CommitAsync(_engine.AppExit(), exiting: true, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     /// <summary>
@@ -276,6 +298,7 @@ public sealed class SessionService : IAsyncDisposable
     /// <summary>Aplica configuración y duraciones nuevas: el segmento en curso conserva su planificado (Review Focus 2).</summary>
     public async Task ApplySettingsAsync(UserSettings s, RoutineDurations d)
     {
+        var changed = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -283,34 +306,35 @@ public sealed class SessionService : IAsyncDisposable
             _durations = d;
             if (_engine is not { } engine || _closed) return;
 
+            changed = true;
             engine.UpdateSettings(ToEngineSettings(s));
             engine.UpdateDurations(d);
-            await RecomputeAsync(engine, engine.ToSnapshot(), CancellationToken.None).ConfigureAwait(false);
+            await RecomputeAndSaveIfGoalAsync(engine).ConfigureAwait(false);
             Reschedule();
         }
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     /// <summary>Recalcula los totales del día (tras editar o borrar historial).</summary>
     public async Task RefreshTodayAsync()
     {
+        var changed = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
             var engine = RequireEngine();
-            await RecomputeAsync(engine, engine.ToSnapshot(), CancellationToken.None).ConfigureAwait(false);
+            changed = true;
+            await RecomputeAndSaveIfGoalAsync(engine).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     public async ValueTask DisposeAsync()
@@ -328,9 +352,14 @@ public sealed class SessionService : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Ejecuta un comando del motor bajo el semáforo. Si falla la persistencia se registra, se reprograma y se
+    /// relanza; <see cref="Changed"/> se dispara igual porque el motor ya cambió.
+    /// </summary>
     private async Task ExecuteAsync(Func<TimerEngine, IReadOnlyList<EngineEffect>> command,
         [CallerMemberName] string name = "")
     {
+        var changed = false;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -344,6 +373,7 @@ public sealed class SessionService : IAsyncDisposable
             var fx = command(engine);
             // Lista vacía = comando inválido para el estado actual: no hay nada que persistir.
             if (fx.Count == 0) return;
+            changed = true;
             await CommitAsync(fx, exiting: false, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -355,9 +385,8 @@ public sealed class SessionService : IAsyncDisposable
         finally
         {
             _gate.Release();
+            AfterRelease(changed);
         }
-
-        RaiseChanged();
     }
 
     /// <summary>Callback del timer: Tick + checkpoint. Un error se registra y el ciclo sigue.</summary>
@@ -379,10 +408,43 @@ public sealed class SessionService : IAsyncDisposable
         finally
         {
             _gate.Release();
+            AfterRelease(ran);
+        }
+    }
+
+    /// <summary>Recalcula el día y, si se marcó el aviso de objetivo, guarda la fecha en la instantánea.</summary>
+    private async Task RecomputeAndSaveIfGoalAsync(TimerEngine engine)
+    {
+        var snap = engine.ToSnapshot();
+        if (await RecomputeAsync(engine, snap, CancellationToken.None).ConfigureAwait(false))
+            await SaveSnapshotAsync(snap, exiting: false, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Entrega, fuera del semáforo y en orden, los toasts y sonidos encolados por el comando; luego
+    /// dispara <see cref="Changed"/> si corresponde.
+    /// </summary>
+    private void AfterRelease(bool changed)
+    {
+        lock (_dispatchLock)
+        {
+            while (_outbox.TryDequeue(out var action))
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error al entregar una notificación o sonido.");
+                }
+            }
         }
 
-        if (ran) RaiseChanged();
+        if (changed) RaiseChanged();
     }
+
+    private void RemoveToast(string tag) => _outbox.Enqueue(() => _notifications.Remove(tag));
 
     /// <summary>
     /// Persiste los efectos en orden, refresca la fila del segmento en curso, recalcula el día, guarda la
@@ -403,6 +465,8 @@ public sealed class SessionService : IAsyncDisposable
                     await _activity.AddWorkDayAsync(d.Day, ct).ConfigureAwait(false);
                     _openDay = d.Day;
                     ResetDayFlags();
+                    // Un "¿Comenzar jornada?" pendiente ya no aplica: no debe poder abrir otra jornada después.
+                    RemoveToast(NotificationComposer.StartPromptTag);
                     break;
 
                 case SegmentStarted s:
@@ -412,13 +476,13 @@ public sealed class SessionService : IAsyncDisposable
                 case SegmentClosed c:
                     // Lleva la lista definitiva de pausas: el upsert reemplaza las guardadas.
                     await _activity.UpsertSegmentAsync(c.Segment, ct).ConfigureAwait(false);
-                    _notifications.Remove(NotificationComposer.SegmentTag(c.Segment.Id));
+                    RemoveToast(NotificationComposer.SegmentTag(c.Segment.Id));
                     lastClosed = c.Segment;
                     break;
 
                 case SegmentDiscarded x:
                     await _activity.DeleteSegmentAsync(x.SegmentId, ct).ConfigureAwait(false);
-                    _notifications.Remove(NotificationComposer.SegmentTag(x.SegmentId));
+                    RemoveToast(NotificationComposer.SegmentTag(x.SegmentId));
                     break;
 
                 case DayEnded e:
@@ -433,7 +497,7 @@ public sealed class SessionService : IAsyncDisposable
                     }
 
                     _openDay = null;
-                    _notifications.Remove(NotificationComposer.EndPromptTag);
+                    RemoveToast(NotificationComposer.EndPromptTag);
                     ResetDayFlags();
                     _logger.LogInformation("Jornada {WorkDayId} cerrada ({Reason}).", e.WorkDayId, e.Reason);
                     break;
@@ -479,10 +543,15 @@ public sealed class SessionService : IAsyncDisposable
         if (NotificationComposer.Compose(n, _settings, _durations, elapsed) is { } request) Show(request);
     }
 
+    /// <summary>Encola el toast y su sonido (con la configuración vigente) para entregarlos tras liberar el semáforo.</summary>
     private void Show(NotificationRequest request)
     {
-        _notifications.Show(request);
-        if (_settings.SoundEnabled) _sound.Play(request.Sound, _settings.SoundVolume);
+        _outbox.Enqueue(() => _notifications.Show(request));
+        if (_settings.SoundEnabled)
+        {
+            var volume = _settings.SoundVolume;
+            _outbox.Enqueue(() => _sound.Play(request.Sound, volume));
+        }
     }
 
     /// <summary>No se notifica en pausa ni fuera del horario o en día no laboral (salvo la opción).</summary>
@@ -503,7 +572,8 @@ public sealed class SessionService : IAsyncDisposable
     /// Totales del día local (segmentos guardados + el en curso desde el motor) y aviso de objetivo diario
     /// la primera vez que se cruza en la fecha.
     /// </summary>
-    private async Task RecomputeAsync(TimerEngine engine, EngineSnapshot snap, CancellationToken ct)
+    /// <returns>True si se marcó el aviso de objetivo (la fecha debe guardarse en la instantánea).</returns>
+    private async Task<bool> RecomputeAsync(TimerEngine engine, EngineSnapshot snap, CancellationToken ct)
     {
         var now = _clock.UtcNow;
         var zone = _clock.LocalZone;
@@ -524,10 +594,12 @@ public sealed class SessionService : IAsyncDisposable
         var stats = StatisticsCalculator.Compute(records, today, today, zone, goal);
         var day = stats.Days[0];
 
+        var goalMarked = false;
         if (goal > TimeSpan.Zero && day.Standing >= goal - GoalTolerance && _goalNotifiedDate != today)
         {
             // Se marca aunque se suprima fuera de horario: no se avisa tarde de un cruce ya ocurrido.
             _goalNotifiedDate = today;
+            goalMarked = true;
             if (!IsOutsideHoursSuppressed()) Show(NotificationComposer.Goal(_settings.DailyStandingGoalMinutes));
         }
 
@@ -536,6 +608,8 @@ public sealed class SessionService : IAsyncDisposable
             PublishLocked(new SessionSnapshotView(engine.View, day.Sitting, day.Standing, day.Movement, goal,
                 records, false, _lastRecovery));
         }
+
+        return goalMarked;
     }
 
     /// <summary>Publica la vista con la bandera de fin de jornada vigente. Requiere <c>_publishLock</c>.</summary>

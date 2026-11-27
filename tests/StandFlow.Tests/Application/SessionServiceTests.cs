@@ -1,4 +1,3 @@
-#pragma warning disable xUnit1051 // los repos y comandos no se cancelan en estos tests
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using StandFlow.Application.Abstractions;
@@ -18,6 +17,8 @@ public class SessionServiceTests
 
     private static TimeSpan M(double minutes) => TimeSpan.FromMinutes(minutes);
 
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private sealed class Harness : IAsyncDisposable
     {
         private readonly List<SessionService> _services = [];
@@ -33,6 +34,7 @@ public class SessionServiceTests
         public FakeScheduler Scheduler { get; private set; } = null!;
         public FakeNotificationService Notifications { get; private set; } = null!;
         public FakeSoundPlayer Sound { get; private set; } = null!;
+        public FlakySnapshotRepository Snapshots { get; private set; } = null!;
         public SessionService Service { get; private set; } = null!;
 
         public static async Task<Harness> CreateAsync(DateTimeOffset? start = null, Action<UserSettings>? configure = null)
@@ -40,7 +42,7 @@ public class SessionServiceTests
             var db = await TestDb.CreateAsync();
             if (configure is not null)
             {
-                var s = await db.Settings.GetAsync();
+                var s = await db.Settings.GetAsync(Ct);
                 configure(s);
                 await db.Settings.SaveAsync(s);
             }
@@ -56,7 +58,8 @@ public class SessionServiceTests
             Scheduler = new FakeScheduler(Clock);
             Notifications = new FakeNotificationService();
             Sound = new FakeSoundPlayer();
-            Service = new SessionService(Clock, Db.Settings, Db.Profiles, Db.Activity, Db.Snapshots, Scheduler,
+            Snapshots = new FlakySnapshotRepository(Db.Snapshots);
+            Service = new SessionService(Clock, Db.Settings, Db.Profiles, Db.Activity, Snapshots, Scheduler,
                 Notifications, Sound, NullLogger<SessionService>.Instance);
             _services.Add(Service);
             return Service;
@@ -64,7 +67,7 @@ public class SessionServiceTests
 
         public async Task<SessionService> StartedAsync(ActivityType initial = ActivityType.Sitting)
         {
-            await Service.InitializeAsync();
+            await Service.InitializeAsync(Ct);
             await Service.StartDayAsync(initial);
             return Service;
         }
@@ -87,18 +90,18 @@ public class SessionServiceTests
 
         await using (var ctx = h.Db.Factory.CreateDbContext())
         {
-            var day = await ctx.WorkDays.SingleAsync();
+            var day = await ctx.WorkDays.SingleAsync(Ct);
             Assert.Equal(view.WorkDayId, day.Id);
             Assert.Equal(new DateOnly(2026, 11, 30), day.LocalDate);
         }
 
-        var seg = await h.Db.Activity.GetSegmentAsync(view.SegmentId!.Value);
+        var seg = await h.Db.Activity.GetSegmentAsync(view.SegmentId!.Value, Ct);
         Assert.NotNull(seg);
         Assert.Equal(SegmentStatus.InProgress, seg.Status);
         Assert.Equal(ActivityType.Sitting, seg.Type);
         Assert.Equal(3600, seg.PlannedSeconds);
 
-        var snap = await h.Db.Snapshots.LoadAsync();
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
         Assert.NotNull(snap);
         Assert.False(snap.ExitedCleanly);
         Assert.Equal(T0, snap.LastCheckpointUtc);
@@ -118,7 +121,7 @@ public class SessionServiceTests
         h.Clock.Advance(M(2));
         await svc.ConfirmAsync();
 
-        var closed = await h.Db.Activity.GetSegmentAsync(firstId);
+        var closed = await h.Db.Activity.GetSegmentAsync(firstId, Ct);
         Assert.NotNull(closed);
         Assert.Equal(ActivityType.Sitting, closed.Type);
         Assert.Equal(3720, closed.ActualSeconds);
@@ -126,7 +129,7 @@ public class SessionServiceTests
         Assert.Equal(EndReason.PlannedTransition, closed.EndReason);
         Assert.Equal(T0 + M(62), closed.EndUtc);
 
-        var current = await h.Db.Activity.GetSegmentAsync(svc.Current.Engine.SegmentId!.Value);
+        var current = await h.Db.Activity.GetSegmentAsync(svc.Current.Engine.SegmentId!.Value, Ct);
         Assert.NotNull(current);
         Assert.Equal(ActivityType.Standing, current.Type);
         Assert.Equal(SegmentStatus.InProgress, current.Status);
@@ -209,12 +212,12 @@ public class SessionServiceTests
             s.ActiveProfileId = Seed.CustomId;
             s.TransitionMode = TransitionMode.Auto;
         });
-        var custom = (await h.Db.Profiles.GetAsync(Seed.CustomId))!;
+        var custom = (await h.Db.Profiles.GetAsync(Seed.CustomId, Ct))!;
         custom.SittingMinutes = 60;
         custom.StandingMinutes = 60;
         custom.MovementMinutes = 5;
         custom.MovementEnabled = true;
-        await h.Db.Profiles.UpdateAsync(custom);
+        await h.Db.Profiles.UpdateAsync(custom, Ct);
 
         var svc = await h.StartedAsync();
         // Sentado 60 · De pie 60 · Mov 5 · Sentado 60 · De pie 60 = 245 min → 120 min de pie.
@@ -272,15 +275,15 @@ public class SessionServiceTests
     {
         await using var h = await Harness.CreateAsync();
         var svc = h.Service;
-        await svc.InitializeAsync();
+        await svc.InitializeAsync(Ct);
 
         await Task.WhenAll(
-            Task.Run(() => svc.StartDayAsync(ActivityType.Sitting)),
-            Task.Run(() => svc.StartDayAsync(ActivityType.Sitting)));
+            Task.Run(() => svc.StartDayAsync(ActivityType.Sitting), Ct),
+            Task.Run(() => svc.StartDayAsync(ActivityType.Sitting), Ct));
 
         await using var ctx = h.Db.Factory.CreateDbContext();
-        Assert.Equal(1, await ctx.WorkDays.CountAsync());
-        Assert.Equal(1, await ctx.Segments.CountAsync());
+        Assert.Equal(1, await ctx.WorkDays.CountAsync(Ct));
+        Assert.Equal(1, await ctx.Segments.CountAsync(Ct));
     }
 
     [Fact]
@@ -293,9 +296,9 @@ public class SessionServiceTests
         Assert.True(h.Scheduler.LastDue <= TimeSpan.FromSeconds(60));
 
         await h.Scheduler.RunForAsync(M(5));
-        var snap = await h.Db.Snapshots.LoadAsync();
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
         Assert.Equal(T0 + M(5), snap!.LastCheckpointUtc);
-        var seg = await h.Db.Activity.GetSegmentAsync(h.Service.Current.Engine.SegmentId!.Value);
+        var seg = await h.Db.Activity.GetSegmentAsync(h.Service.Current.Engine.SegmentId!.Value, Ct);
         Assert.Equal(300, seg!.ActualSeconds);
     }
 
@@ -303,7 +306,7 @@ public class SessionServiceTests
     public async Task Changed_raised_after_commands()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Service.InitializeAsync();
+        await h.Service.InitializeAsync(Ct);
         var count = 0;
         h.Service.Changed += (_, _) => count++;
 
@@ -323,20 +326,20 @@ public class SessionServiceTests
         await h.Scheduler.RunForAsync(M(10));
         await svc.ExitAsync();
 
-        var snap = await h.Db.Snapshots.LoadAsync();
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
         Assert.True(snap!.ExitedCleanly);
         Assert.Equal(T0 + M(10), snap.ExitedAtUtc);
 
         var svc2 = h.NewService();
         h.Clock.Advance(M(30));
-        await svc2.InitializeAsync();
+        await svc2.InitializeAsync(Ct);
 
         Assert.Equal(TimerState.Running, svc2.Current.Engine.State);
         Assert.Equal(segId, svc2.Current.Engine.SegmentId);
         Assert.Equal(M(10), svc2.Current.Engine.Active);
         Assert.Equal(RecoveryOutcome.Resumed, svc2.Current.LastRecovery);
 
-        var seg = await h.Db.Activity.GetSegmentAsync(segId);
+        var seg = await h.Db.Activity.GetSegmentAsync(segId, Ct);
         var pause = Assert.Single(seg!.Pauses);
         Assert.Equal(PauseReason.AppClosed, pause.Reason);
         Assert.Equal(M(30), pause.EndUtc - pause.StartUtc);
@@ -354,7 +357,7 @@ public class SessionServiceTests
         await h.Scheduler.RunForAsync(M(5));
         await svc.ExitAsync();
 
-        var snap = await h.Db.Snapshots.LoadAsync();
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
         Assert.True(snap!.ExitedCleanly);
         Assert.Equal(T0 + M(10), snap.ExitedAtUtc);
     }
@@ -370,11 +373,11 @@ public class SessionServiceTests
         // Cierre inesperado: sin Exit; se reabre 20 min después del último checkpoint.
         h.Clock.Advance(M(20));
         var svc2 = h.NewService();
-        await svc2.InitializeAsync();
+        await svc2.InitializeAsync(Ct);
 
         Assert.Equal(RecoveryOutcome.ClosedAfterCrash, svc2.Current.LastRecovery);
         Assert.Equal(TimerState.Idle, svc2.Current.Engine.State);
-        var seg = await h.Db.Activity.GetSegmentAsync(segId);
+        var seg = await h.Db.Activity.GetSegmentAsync(segId, Ct);
         Assert.Equal(EndReason.RecoveredAfterCrash, seg!.EndReason);
         Assert.Equal(300, seg.ActualSeconds);
     }
@@ -383,7 +386,7 @@ public class SessionServiceTests
     public async Task Initialize_without_snapshot_is_idle()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Service.InitializeAsync();
+        await h.Service.InitializeAsync(Ct);
 
         Assert.Equal(TimerState.Idle, h.Service.Current.Engine.State);
         Assert.Null(h.Service.Current.LastRecovery);
@@ -397,9 +400,9 @@ public class SessionServiceTests
         var svc = await h.StartedAsync();
         await h.Scheduler.RunForAsync(M(10));
 
-        var settings = await h.Db.Settings.GetAsync();
+        var settings = await h.Db.Settings.GetAsync(Ct);
         settings.ActiveProfileId = Seed.BeginnerId;
-        var beginner = (await h.Db.Profiles.GetAsync(Seed.BeginnerId))!;
+        var beginner = (await h.Db.Profiles.GetAsync(Seed.BeginnerId, Ct))!;
         await svc.ApplySettingsAsync(settings, beginner.ToDurations());
 
         Assert.Equal(M(60), svc.Current.Engine.Planned);
@@ -446,15 +449,119 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Auto_mode_transition_toast_offers_only_extend()
+    {
+        await using var h = await Harness.CreateAsync(configure: s => s.TransitionMode = TransitionMode.Auto);
+        await h.StartedAsync();
+
+        h.Clock.Advance(M(60));
+        await h.Scheduler.RunDueAsync(h.Clock.UtcNow);
+
+        Assert.Equal(ActivityType.Standing, h.Service.Current.Engine.Current);
+        var toast = h.Notifications.Shown.Last(n => n.Category == NotificationCategory.Transition);
+        Assert.Equal("Es momento de trabajar de pie", toast.Title);
+        Assert.Equal(h.Service.Current.Engine.SegmentId, toast.SegmentId);
+        var button = Assert.Single(toast.Buttons);
+        Assert.Equal(("+5 min", NotificationAction.Extend5), (button.Label, button.Action));
+    }
+
+    [Fact]
+    public async Task Notifications_delivered_after_releasing_gate()
+    {
+        await using var h = await Harness.CreateAsync();
+        var busyDuringCalls = new List<bool>();
+        h.Notifications.OnCall = () => busyDuringCalls.Add(h.Service.IsBusy);
+        var svc = await h.StartedAsync();
+        var id = svc.Current.Engine.SegmentId!.Value;
+
+        h.Clock.Advance(M(60));
+        await h.Scheduler.RunDueAsync(h.Clock.UtcNow);
+        await svc.ConfirmAsync();
+
+        Assert.NotEmpty(h.Notifications.Shown);
+        Assert.Contains($"seg-{id}", h.Notifications.Removed);
+        Assert.NotEmpty(busyDuringCalls);
+        Assert.All(busyDuringCalls, Assert.False);
+    }
+
+    [Fact]
+    public async Task Start_prompt_removed_when_day_starts()
+    {
+        await using var h = await Harness.CreateAsync();
+        await h.StartedAsync();
+
+        Assert.Contains(NotificationComposer.StartPromptTag, h.Notifications.Removed);
+    }
+
+    [Fact]
+    public async Task Changed_raised_even_when_persistence_fails()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var changed = 0;
+        svc.Changed += (_, _) => changed++;
+
+        h.Snapshots.FailSaves = true;
+        await Assert.ThrowsAsync<IOException>(svc.PauseAsync);
+
+        Assert.Equal(1, changed);
+        Assert.Equal(TimerState.Paused, svc.Current.Engine.State);
+        Assert.NotNull(h.Scheduler.NextDueUtc);
+    }
+
+    [Fact]
+    public async Task Initialize_failure_still_schedules_checkpoint()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        await h.Scheduler.RunForAsync(M(5));
+        await svc.ExitAsync();
+
+        h.NewService();
+        h.Clock.Advance(M(1));
+        h.Snapshots.FailSaves = true;
+        await Assert.ThrowsAsync<IOException>(() => h.Service.InitializeAsync(Ct));
+
+        Assert.Equal(TimerState.Running, h.Service.Current.Engine.State);
+        Assert.NotNull(h.Scheduler.NextDueUtc);
+
+        // El ciclo de checkpoints sigue y se recupera cuando el guardado vuelve a funcionar.
+        h.Snapshots.FailSaves = false;
+        await h.Scheduler.RunForAsync(M(2));
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
+        Assert.False(snap!.ExitedCleanly);
+        Assert.Equal(h.Clock.UtcNow, snap.LastCheckpointUtc);
+    }
+
+    [Fact]
+    public async Task Goal_date_saved_when_settings_lower_goal()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync(ActivityType.Standing);
+        // Último checkpoint a los 10 min; los ajustes llegan a los 10,5 min, entre checkpoints.
+        await h.Scheduler.RunForAsync(M(10.5));
+        Assert.DoesNotContain(h.Notifications.Shown, n => n.Category == NotificationCategory.Goal);
+
+        var settings = await h.Db.Settings.GetAsync(Ct);
+        settings.DailyStandingGoalMinutes = 5;
+        await svc.ApplySettingsAsync(settings, RoutineDurations.Moderate);
+
+        Assert.Single(h.Notifications.Shown, n => n.Category == NotificationCategory.Goal);
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
+        Assert.Contains("\"GoalNotifiedDate\":\"2026-11-30\"", snap!.EngineJson);
+        Assert.Equal(T0 + M(10.5), snap.LastCheckpointUtc);
+    }
+
+    [Fact]
     public async Task Notification_activation_event_dispatches_to_engine()
     {
         await using var h = await Harness.CreateAsync();
-        await h.Service.InitializeAsync();
+        await h.Service.InitializeAsync(Ct);
         var changed = new TaskCompletionSource();
         h.Service.Changed += (_, _) => changed.TrySetResult();
 
         h.Notifications.Activate(new NotificationActivation(NotificationAction.StartDay, null));
-        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
 
         Assert.Equal(TimerState.Running, h.Service.Current.Engine.State);
         Assert.Equal(ActivityType.Sitting, h.Service.Current.Engine.Current);

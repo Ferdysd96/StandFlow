@@ -33,6 +33,17 @@ public class NotificationComposerTests
     }
 
     [Fact]
+    public void Auto_mode_transition_offers_only_extend()
+    {
+        var s = new UserSettings { TransitionMode = TransitionMode.Auto };
+        var r = Compose(NotificationKind.TransitionDue, ActivityType.Sitting, ActivityType.Standing, s);
+
+        Assert.Equal("Es momento de trabajar de pie", r.Title);
+        var button = Assert.Single(r.Buttons);
+        Assert.Equal(("+5 min", NotificationAction.Extend5), (button.Label, button.Action));
+    }
+
+    [Fact]
     public void Transition_to_standing_and_sitting()
     {
         var standing = Compose(NotificationKind.TransitionDue, ActivityType.Sitting, ActivityType.Standing, elapsedMin: 62.4);
