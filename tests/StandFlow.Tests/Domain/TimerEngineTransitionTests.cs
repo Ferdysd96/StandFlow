@@ -372,4 +372,51 @@ public class TimerEngineTransitionTests
         Assert.Equal(ActivityType.Standing, started.Type);
         Assert.Equal(600, started.PlannedSeconds);
     }
+
+    [Fact]
+    public void Auto_transition_notification_is_tagged_with_new_segment()
+    {
+        var e = Started(TransitionMode.Auto);
+        _clock.Advance(M(60));
+
+        var fx = e.Tick();
+        var started = Assert.Single(fx.OfType<SegmentStarted>()).Segment;
+        var n = Assert.Single(Notifications(fx));
+        Assert.Equal(NotificationKind.TransitionDue, n.Kind);
+        Assert.Equal(started.Id, n.SegmentId);
+        Assert.Equal(e.View.SegmentId, n.SegmentId);
+        Assert.Equal(ActivityType.Sitting, n.Current);
+        Assert.Equal(ActivityType.Standing, n.Next);
+    }
+
+    [Fact]
+    public void Extend_from_awaiting_renotifies_once()
+    {
+        var e = Started();
+        _clock.Advance(M(60));
+        e.Tick();
+        e.Extend(M(5));
+
+        _clock.Advance(M(5));
+        var n = Assert.Single(Notifications(e.Tick()));
+        Assert.Equal(NotificationKind.TransitionDue, n.Kind);
+        Assert.Equal(TimerState.AwaitingConfirmation, e.View.State);
+        Assert.Empty(Notifications(e.Tick()));
+    }
+
+    [Fact]
+    public void State_change_without_other_effects_emits_StateChanged()
+    {
+        var e = Started();
+        _clock.Advance(M(60));
+        e.Tick();
+        e.Pause(PauseReason.Idle, _clock.UtcNow - M(2));
+        e.Resume(PauseReason.Idle);
+        Assert.Equal(TimerState.Running, e.View.State);
+
+        _clock.Advance(M(2));
+        var fx = e.Tick();
+        Assert.Equal(TimerState.AwaitingConfirmation, e.View.State);
+        Assert.IsType<StateChanged>(Assert.Single(fx));
+    }
 }
