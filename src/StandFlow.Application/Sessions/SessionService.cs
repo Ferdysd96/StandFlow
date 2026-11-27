@@ -268,6 +268,12 @@ public sealed class SessionService : IAsyncDisposable
         return e.NotifyClockChanged();
     });
 
+    /// <summary>
+    /// Checkpoint inmediato (Tick + instantánea), p. ej. ante una excepción no controlada (§10).
+    /// Igual que el del timer: un error se registra y no se propaga.
+    /// </summary>
+    public Task CheckpointAsync() => OnTimerAsync();
+
     /// <summary>"Salir" (§6): pausa AppClosed, guarda la instantánea como salida voluntaria y detiene el timer.</summary>
     public async Task ExitAsync()
     {

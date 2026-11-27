@@ -287,6 +287,32 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task CheckpointAsync_persists_snapshot_immediately()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+
+        h.Clock.Advance(TimeSpan.FromSeconds(20));
+        await svc.CheckpointAsync();
+
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
+        Assert.Equal(T0 + TimeSpan.FromSeconds(20), snap!.LastCheckpointUtc);
+        Assert.False(snap.ExitedCleanly);
+        var seg = await h.Db.Activity.GetSegmentAsync(svc.Current.Engine.SegmentId!.Value, Ct);
+        Assert.Equal(20, seg!.ActualSeconds);
+    }
+
+    [Fact]
+    public async Task CheckpointAsync_before_initialize_does_nothing()
+    {
+        await using var h = await Harness.CreateAsync();
+
+        await h.Service.CheckpointAsync();
+
+        Assert.Null(await h.Db.Snapshots.LoadAsync(Ct));
+    }
+
+    [Fact]
     public async Task Checkpoint_scheduled_within_60s()
     {
         await using var h = await Harness.CreateAsync();

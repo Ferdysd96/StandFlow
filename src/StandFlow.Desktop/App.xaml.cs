@@ -1,13 +1,268 @@
-﻿using System.Configuration;
-using System.Data;
-using System.Windows;
+using System.IO;
+﻿using System.Windows;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+using StandFlow.Application.Abstractions;
+using StandFlow.Application.Monitoring;
+using StandFlow.Application.Sessions;
+using StandFlow.Application.Settings;
+using StandFlow.Desktop.Hosting;
+using StandFlow.Desktop.Resources;
+using StandFlow.Desktop.Services;
+using StandFlow.Desktop.Tray;
+using StandFlow.Desktop.Views;
+using StandFlow.Infrastructure;
+using StandFlow.Infrastructure.Persistence;
+using StandFlow.Infrastructure.Platform;
 
 namespace StandFlow.Desktop;
 
 /// <summary>
-/// Interaction logic for App.xaml
+/// Arranque y salida de la aplicación: instancia única, host, base de datos, sesión, monitores, tema, ventana y
+/// bandeja. Todo el estado de este tipo se toca solo en el hilo de UI.
 /// </summary>
 public partial class App : System.Windows.Application
 {
-}
+    /// <summary>Espera máxima para guardar la sesión y liberar servicios al salir (no se bloquea el hilo de UI).</summary>
+    private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
 
+    private SingleInstanceGuard? _instance;
+    private Serilog.Core.Logger? _rootLogger;
+    private Serilog.ILogger? _log;
+    private IHost? _host;
+    private SessionService? _session;
+    private AppLifetime? _lifetime;
+    private MainWindow? _window;
+    private NavigationService? _navigation;
+    private TrayService? _tray;
+    private bool _activateRequested;
+    private Task? _exitTask;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        var options = StartupOptions.Parse(e.Args);
+        var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "StandFlow.exe");
+
+        if (options.Cleanup)
+        {
+            RunCleanup(exePath);
+            Shutdown(0);
+            return;
+        }
+
+        _instance = SingleInstanceGuard.TryAcquire(() => Dispatcher.BeginInvoke(OnActivateRequested));
+        if (_instance is null)
+        {
+            SingleInstanceGuard.SignalExisting();
+            Shutdown(0);
+            return;
+        }
+
+        var paths = AppPaths.Resolve(AppContext.BaseDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        _rootLogger = AppHostBuilder.CreateLogger(paths);
+        _log = _rootLogger.ForContext("SourceContext", "StandFlow.App");
+        var errors = new GlobalExceptionHandler(_rootLogger.ForContext<GlobalExceptionHandler>(), paths.LogsDirectory);
+        errors.Register(this);
+        _log.Information("StandFlow {Version} iniciando (portable: {Portable}, minimizado: {Minimized}).",
+            typeof(App).Assembly.GetName().Version, paths.IsPortable, options.Minimized);
+
+        IServiceProvider services;
+        try
+        {
+            _host = AppHostBuilder.Build(paths, exePath, _rootLogger);
+            services = _host.Services;
+            await InitializeDatabaseAsync(services, paths);
+
+            // Resolución anticipada: una activación de toast en arranque en frío debe encontrar el suscriptor.
+            var notifications = services.GetRequiredService<INotificationService>();
+            notifications.Activated += OnNotificationActivated;
+
+            _session = services.GetRequiredService<SessionService>();
+            var session = _session;
+            await Task.Run(() => session.InitializeAsync());
+            errors.AttachSession(session);
+        }
+        catch (Exception ex)
+        {
+            _log.Fatal(ex, "No se pudo abrir la base de datos o restaurar la sesión.");
+            MessageBox.Show(Strings.Format(Strings.ErrorDatabaseMessage, paths.LogsDirectory), Strings.AppName,
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            await DisposeHostAsync();
+            Shutdown(1);
+            return;
+        }
+
+        try
+        {
+            StartShell(services, options);
+        }
+        catch (Exception ex)
+        {
+            _log.Fatal(ex, "No se pudo iniciar la interfaz.");
+            MessageBox.Show(Strings.Format(Strings.ErrorFatalMessage, paths.LogsDirectory), Strings.AppName,
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            await ExitAsync();
+        }
+    }
+
+    private static void RunCleanup(string exePath)
+    {
+        using var provider = new ServiceCollection().AddStandFlowPlatform(exePath).BuildServiceProvider();
+        PlatformCleanup.Run(provider.GetRequiredService<IAutoStartService>());
+    }
+
+    private static async Task InitializeDatabaseAsync(IServiceProvider services, AppPaths paths)
+    {
+        var factory = services.GetRequiredService<IDbContextFactory<StandFlowDbContext>>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("StandFlow.Database");
+        await Task.Run(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync();
+            await DatabaseInitializer.InitializeAsync(db, paths, logger);
+        });
+    }
+
+    /// <summary>En el hilo de UI: eventos del sistema, ventana, tema, monitores y bandeja.</summary>
+    private void StartShell(IServiceProvider services, StartupOptions options)
+    {
+        var session = _session!;
+
+        // SystemEvents usa la bomba de mensajes del hilo que crea la fuente: debe ser el de UI.
+        _ = services.GetRequiredService<ISystemEventsSource>();
+
+        _lifetime = services.GetRequiredService<AppLifetime>();
+        _lifetime.SetExitHandler(ExitAsync);
+        _window = services.GetRequiredService<MainWindow>();
+        _navigation = services.GetRequiredService<NavigationService>();
+
+        var theme = services.GetRequiredService<ThemeService>();
+        var ui = services.GetRequiredService<UiDispatcher>();
+        theme.Apply(session.Settings.Theme);
+        services.GetRequiredService<SettingsService>().Changed += (_, s) => ui.Post(() => theme.Apply(s.Theme));
+
+        services.GetRequiredService<IdleMonitor>().Start();
+        services.GetRequiredService<SystemEventsBridge>().Start();
+        services.GetRequiredService<WorkdayGuard>().Start(appJustStarted: true);
+
+        _tray = services.GetRequiredService<TrayService>();
+        _tray.Show();
+
+        if (!options.Minimized || _activateRequested) _navigation.ShowWindow();
+        _log!.Information("StandFlow listo.");
+    }
+
+    private void OnNotificationActivated(object? sender, NotificationActivation a)
+    {
+        // El resto de acciones las atiende SessionService.
+        if (a.Action == NotificationAction.Open) Dispatcher.BeginInvoke(OnActivateRequested);
+    }
+
+    /// <summary>Segunda instancia o toast "abrir": muestra la ventana (o lo hará al terminar el arranque).</summary>
+    private void OnActivateRequested()
+    {
+        if (_exitTask is not null) return;
+        if (_navigation is null)
+        {
+            _activateRequested = true;
+            return;
+        }
+
+        _navigation.ShowWindow();
+    }
+
+    /// <summary>"Salir" (§6): guarda la sesión, libera monitores, host y bandeja, y termina. Idempotente.</summary>
+    private Task ExitAsync() => _exitTask ??= ExitCoreAsync();
+
+    private async Task ExitCoreAsync()
+    {
+        _lifetime?.MarkExiting();
+        _log?.Information("Saliendo de StandFlow.");
+        _window?.Hide();
+
+        if (_session is { } session)
+        {
+            try
+            {
+                await Task.Run(session.ExitAsync).WaitAsync(ExitWait);
+            }
+            catch (TimeoutException)
+            {
+                _log?.Warning("Guardar la sesión al salir no terminó en {Seconds} s.", ExitWait.TotalSeconds);
+            }
+            catch (Exception ex)
+            {
+                _log?.Error(ex, "Error al guardar la sesión al salir.");
+            }
+        }
+
+        if (_host is not null)
+        {
+            DisposeQuietly(_host.Services.GetService<IdleMonitor>);
+            DisposeQuietly(_host.Services.GetService<SystemEventsBridge>);
+            DisposeQuietly(_host.Services.GetService<WorkdayGuard>);
+        }
+
+        DisposeQuietly(() => _tray);
+        await DisposeHostAsync();
+        Shutdown(0);
+    }
+
+    private void DisposeQuietly(Func<IDisposable?> get)
+    {
+        try
+        {
+            get()?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Error al liberar un servicio.");
+        }
+    }
+
+    private async Task DisposeHostAsync()
+    {
+        if (_host is not IAsyncDisposable host) return;
+        _host = null;
+        try
+        {
+            await host.DisposeAsync().AsTask().WaitAsync(ExitWait);
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Error al liberar el host.");
+        }
+    }
+
+    /// <summary>Cierre de sesión o apagado de Windows: se guarda la sesión como salida voluntaria (acotado).</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        _lifetime?.MarkExiting();
+        _log?.Information("Windows está cerrando la sesión ({Reason}).", e.ReasonSessionEnding);
+        if (_session is not { } session || _exitTask is not null) return;
+        try
+        {
+            if (!Task.Run(session.ExitAsync).Wait(ExitWait))
+                _log?.Warning("Guardar la sesión al cerrar Windows no terminó a tiempo.");
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "Error al guardar la sesión al cerrar Windows.");
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _instance?.Dispose();
+        _log?.Information("StandFlow terminó (código {Code}).", e.ApplicationExitCode);
+        _rootLogger?.Dispose();
+        base.OnExit(e);
+    }
+}

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>StandFlow</value>
+  </data>
+  <data name="NavDashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="NavRoutines" xml:space="preserve">
+    <value>Rutinas</value>
+  </data>
+  <data name="NavStatistics" xml:space="preserve">
+    <value>Estadísticas</value>
+  </data>
+  <data name="NavHistory" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="NavSettings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="DashboardDescription" xml:space="preserve">
+    <value>Actividad en curso, tiempo restante y progreso de la jornada.</value>
+  </data>
+  <data name="RoutinesDescription" xml:space="preserve">
+    <value>Perfiles de rutina, días laborales, horario y objetivos diarios.</value>
+  </data>
+  <data name="StatisticsDescription" xml:space="preserve">
+    <value>Tiempo sentado, de pie y en movimiento por período.</value>
+  </data>
+  <data name="HistoryDescription" xml:space="preserve">
+    <value>Segmentos registrados por rango de fechas.</value>
+  </data>
+  <data name="SettingsDescription" xml:space="preserve">
+    <value>Tema, notificaciones, inactividad, inicio con Windows y bandeja del sistema.</value>
+  </data>
+  <data name="TrayIdle" xml:space="preserve">
+    <value>Sin jornada en curso</value>
+  </data>
+  <data name="TrayRemainingFormat" xml:space="preserve">
+    <value>{0} min restantes</value>
+    <comment>{0} = minutos restantes del segmento</comment>
+  </data>
+  <data name="TrayAwaitingFormat" xml:space="preserve">
+    <value>Hora de cambiar a {0}</value>
+    <comment>{0} = nombre de la próxima actividad</comment>
+  </data>
+  <data name="TrayPausedFormat" xml:space="preserve">
+    <value>En pausa · {0}</value>
+    <comment>{0} = nombre de la actividad en pausa</comment>
+  </data>
+  <data name="TrayTooltipFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} = actividad, {1} = restante</comment>
+  </data>
+  <data name="TrayPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="TrayResume" xml:space="preserve">
+    <value>Reanudar</value>
+  </data>
+  <data name="TrayNext" xml:space="preserve">
+    <value>Siguiente actividad</value>
+  </data>
+  <data name="TrayOpenDashboard" xml:space="preserve">
+    <value>Abrir dashboard</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="ErrorDatabaseMessage" xml:space="preserve">
+    <value>No se pudo abrir la base de datos de StandFlow. La aplicación se cerrará.
+
+Revisa el registro en:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+  <data name="ErrorUnexpectedMessage" xml:space="preserve">
+    <value>Se produjo un error inesperado. StandFlow intentará seguir funcionando.
+
+Detalles en:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+  <data name="ErrorFatalMessage" xml:space="preserve">
+    <value>Se produjo un error grave y StandFlow debe cerrarse. Al volver a abrirla se recuperará tu jornada.
+
+Detalles en:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+</root>

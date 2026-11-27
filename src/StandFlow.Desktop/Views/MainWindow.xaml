@@ -1,0 +1,80 @@
+<ui:FluentWindow x:Class="StandFlow.Desktop.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
+                 xmlns:pages="clr-namespace:StandFlow.Desktop.Views.Pages"
+                 Title="{x:Static res:Strings.AppName}"
+                 Width="1100"
+                 Height="720"
+                 MinWidth="900"
+                 MinHeight="600"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 WindowCornerPreference="Round"
+                 Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0"
+                     Title="{x:Static res:Strings.AppName}"
+                     CloseWindowByDoubleClickOnIcon="False" />
+
+        <ui:NavigationView x:Name="RootNavigation"
+                           Grid.Row="1"
+                           PaneDisplayMode="Left"
+                           OpenPaneLength="220"
+                           IsBackButtonVisible="Collapsed"
+                           IsPaneToggleVisible="True"
+                           KeyboardNavigation.TabNavigation="Cycle">
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem Content="{x:Static res:Strings.NavDashboard}"
+                                       AutomationProperties.Name="{x:Static res:Strings.NavDashboard}"
+                                       TargetPageType="{x:Type pages:DashboardPage}"
+                                       TabIndex="0">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Home24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="{x:Static res:Strings.NavRoutines}"
+                                       AutomationProperties.Name="{x:Static res:Strings.NavRoutines}"
+                                       TargetPageType="{x:Type pages:RoutinesPage}"
+                                       TabIndex="1">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="TaskListLtr24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="{x:Static res:Strings.NavStatistics}"
+                                       AutomationProperties.Name="{x:Static res:Strings.NavStatistics}"
+                                       TargetPageType="{x:Type pages:StatisticsPage}"
+                                       TabIndex="2">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="DataBarVertical24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="{x:Static res:Strings.NavHistory}"
+                                       AutomationProperties.Name="{x:Static res:Strings.NavHistory}"
+                                       TargetPageType="{x:Type pages:HistoryPage}"
+                                       TabIndex="3">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="History24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.MenuItems>
+            <ui:NavigationView.FooterMenuItems>
+                <ui:NavigationViewItem Content="{x:Static res:Strings.NavSettings}"
+                                       AutomationProperties.Name="{x:Static res:Strings.NavSettings}"
+                                       TargetPageType="{x:Type pages:SettingsPage}"
+                                       TabIndex="4">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Settings24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.FooterMenuItems>
+        </ui:NavigationView>
+    </Grid>
+</ui:FluentWindow>
