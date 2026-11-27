@@ -81,7 +81,7 @@ public sealed class TimerEngine
         {
             Id = Guid.NewGuid(),
             StartedUtc = startUtc,
-            LocalDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(startUtc, _clock.LocalZone).DateTime),
+            LocalDate = RecoveryPlanner.LocalDate(startUtc, _clock.LocalZone),
             ProfileSnapshot = JsonSerializer.Serialize(_durations),
         };
 
@@ -174,13 +174,108 @@ public sealed class TimerEngine
         var fx = BeginCommand();
         ClosePauseIfOpen(fx);
         var endUtc = CloseSegment(EndReason.DayEnded, Active, fx);
-        _day.EndedUtc = endUtc;
-        fx.Add(new DayEnded(_day.Id, endUtc, EndReason.DayEnded));
-
-        _day = null;
-        _segment = null;
-        _state = TimerState.Idle;
+        FinishDay(endUtc, EndReason.DayEnded, fx);
         return Done(fx, before);
+    }
+
+    /// <summary>
+    /// Fin automático de jornada: cierra segmento y jornada en <paramref name="atUtc"/> (acotado a ahora)
+    /// con razón <see cref="EndReason.DayAutoEnded"/>; el tiempo posterior no se registra.
+    /// </summary>
+    public IReadOnlyList<EngineEffect> AutoEnd(DateTimeOffset atUtc)
+    {
+        if (_state == TimerState.Idle || _segment is null) return [];
+
+        var before = _state;
+        var fx = BeginCommand();
+        CloseDayAt(atUtc, EndReason.DayAutoEnded, fx);
+        return Done(fx, before);
+    }
+
+    /// <summary>
+    /// Salida voluntaria: pausa <see cref="PauseReason.AppClosed"/> (desde Running, Awaiting o Paused). Una
+    /// pausa previa se cierra y se reemplaza, conservando el estado al que se vuelve.
+    /// </summary>
+    public IReadOnlyList<EngineEffect> AppExit()
+    {
+        if (_segment is not { } seg) return [];
+
+        var before = _state;
+        if (_state == TimerState.Paused)
+        {
+            if (seg.OpenPause is not { } open || open.Reason == PauseReason.AppClosed) return [];
+
+            var fx = new List<EngineEffect>();
+            ClosePauseIfOpen(fx);
+            OpenPause(seg, PauseReason.AppClosed, open.ResumeTo, TimeSpan.Zero);
+            return Done(fx, before);
+        }
+
+        if (!IsCounting) return [];
+
+        var exitFx = BeginCommand();
+        seg.ActiveAtResume = Active;
+        OpenPause(seg, PauseReason.AppClosed, _state, TimeSpan.Zero);
+        _state = TimerState.Paused;
+        return Done(exitFx, before);
+    }
+
+    /// <summary>Estado completo para persistir (sin marcas monotónicas: el activo va como duración).</summary>
+    public EngineSnapshot ToSnapshot()
+    {
+        if (_state == TimerState.Idle || _day is null || _segment is not { } seg) return EngineSnapshot.Idle;
+
+        var now = _clock.UtcNow;
+        return new EngineSnapshot(
+            _state,
+            new WorkDaySnapshot(_day.Id, _day.LocalDate, _day.StartedUtc, _day.ProfileSnapshot),
+            new SegmentSnapshot(
+                seg.Id,
+                seg.Type,
+                seg.StartUtc,
+                seg.Planned,
+                Active,
+                seg.Pauses.Select(p => new PauseSnapshot(p.Id, p.Reason, p.StartUtc, p.EndUtc ?? p.StartUtc)).ToList(),
+                seg.OpenPause is { } o
+                    ? new OpenPauseSnapshot(o.Id, o.Reason, o.DerivedStartUtc, o.WallStartUtc, o.ResumeTo)
+                    : null,
+                seg.EarlyNotified,
+                seg.DueNotified,
+                seg.Snooze is { } snooze ? now + snooze.Remaining(_clock) : null));
+    }
+
+    /// <summary>
+    /// Reconstruye el motor al iniciar la app a partir de la instantánea guardada en el último checkpoint
+    /// (<paramref name="lastCheckpointUtc"/>) y aplica §6 "Salir y volver" / "Recuperación" según
+    /// <see cref="RecoveryPlanner"/>. Las marcas monotónicas se re-anclan en el reloj nuevo.
+    /// </summary>
+    public static (TimerEngine Engine, IReadOnlyList<EngineEffect> Effects, RecoveryOutcome Outcome) Restore(
+        EngineSnapshot snap, bool exitedCleanly, DateTimeOffset lastCheckpointUtc, DateTimeOffset? exitedAtUtc,
+        IClock clock, EngineSettings s, RoutineDurations d)
+    {
+        var engine = new TimerEngine(clock, s, d);
+        var plan = RecoveryPlanner.Plan(snap, exitedCleanly, lastCheckpointUtc, exitedAtUtc, clock.UtcNow, clock.LocalZone);
+        if (plan.Outcome == RecoveryOutcome.NothingToRestore) return (engine, [], plan.Outcome);
+
+        engine.Load(snap);
+        var fx = new List<EngineEffect>();
+        switch (plan.Outcome)
+        {
+            case RecoveryOutcome.Resumed when exitedCleanly:
+                engine.ResumeAfterExit(plan.GapStartUtc!.Value, fx);
+                break;
+            case RecoveryOutcome.Resumed:
+                engine.ResumeAfterCrash(plan.GapStartUtc!.Value, fx);
+                break;
+            case RecoveryOutcome.ClosedDayAfterExit:
+                engine.CloseDayAt(plan.CloseAtUtc!.Value, EndReason.DayEnded, fx);
+                break;
+            case RecoveryOutcome.ClosedAfterCrash:
+                engine.CloseDayAt(plan.CloseAtUtc!.Value, EndReason.RecoveredAfterCrash, fx);
+                break;
+        }
+
+        return (engine, engine.Done(fx, TimerState.Idle, forceStateChanged: true), plan.Outcome);
     }
 
     /// <summary>
@@ -234,27 +329,25 @@ public sealed class TimerEngine
     /// cualquier pausa); con valor, solo si la pausa abierta tiene esa razón. Si la pausa venía de
     /// AwaitingConfirmation pero el descuento retroactivo dejó el activo bajo lo planificado, vuelve a
     /// Running (el aviso ya se dio: al cumplirse de nuevo pasa a Awaiting sin re-notificar).
+    /// Una pausa <see cref="PauseReason.Suspend"/> que empezó en otra fecha local no se reanuda: la jornada
+    /// termina en el inicio de la suspensión (<see cref="EndReason.DayAutoEnded"/>).
     /// </summary>
     public IReadOnlyList<EngineEffect> Resume(PauseReason? clearing = null)
     {
-        if (_state != TimerState.Paused || _segment is not { OpenPause: { } open } seg) return [];
+        if (_state != TimerState.Paused || _segment is not { OpenPause: { } open }) return [];
         if (clearing is { } r && open.Reason != r) return [];
 
         var before = _state;
         var fx = new List<EngineEffect>();
-        ClosePauseIfOpen(fx);
-        seg.MonoAtResume = _clock.MonotonicTimestamp;
-
-        if (open.ResumeTo == TimerState.AwaitingConfirmation && seg.ActiveAtResume < seg.Planned)
+        if (open.Reason == PauseReason.Suspend
+            && RecoveryPlanner.LocalDate(_clock.UtcNow, _clock.LocalZone)
+                != RecoveryPlanner.LocalDate(open.WallStartUtc, _clock.LocalZone))
         {
-            seg.Snooze = null;
-            _state = TimerState.Running;
-        }
-        else
-        {
-            _state = open.ResumeTo;
+            CloseDayAt(open.WallStartUtc, EndReason.DayAutoEnded, fx);
+            return Done(fx, before);
         }
 
+        ResumeCore(open, fx);
         return Done(fx, before);
     }
 
@@ -436,6 +529,151 @@ public sealed class TimerEngine
 
             if (_segment.Planned <= TimeSpan.Zero) return;
         }
+    }
+
+    private void ResumeCore(OpenPauseState open, List<EngineEffect> fx)
+    {
+        var seg = _segment!;
+        ClosePauseIfOpen(fx);
+        seg.MonoAtResume = _clock.MonotonicTimestamp;
+
+        if (open.ResumeTo == TimerState.AwaitingConfirmation && seg.ActiveAtResume < seg.Planned)
+        {
+            seg.Snooze = null;
+            _state = TimerState.Running;
+        }
+        else
+        {
+            _state = open.ResumeTo;
+        }
+    }
+
+    /// <summary>
+    /// Cierra segmento y jornada en <paramref name="atUtc"/> (acotado a [inicio del segmento, ahora]) sobre la
+    /// línea de tiempo derivada: las pausas que empiezan en t o después se descartan, la que lo cruza se
+    /// recorta en t, y el activo es lo que queda hasta t (nunca más que el activo actual). Las pausas ya
+    /// emitidas que se recortan o descartan quedan corregidas en <see cref="SegmentClosed"/>.
+    /// </summary>
+    private void CloseDayAt(DateTimeOffset atUtc, EndReason reason, List<EngineEffect> fx)
+    {
+        var seg = _segment!;
+        var now = _clock.UtcNow;
+        var currentActive = Active;
+        var cut = atUtc > now ? now : atUtc;
+        if (cut < seg.StartUtc) cut = seg.StartUtc;
+
+        seg.Pauses.RemoveAll(p => p.StartUtc >= cut);
+        foreach (var p in seg.Pauses)
+        {
+            if (p.EndUtc > cut) p.EndUtc = cut;
+        }
+
+        seg.PausedTotal = seg.Pauses.Aggregate(TimeSpan.Zero, (sum, p) => sum + (p.EndUtc!.Value - p.StartUtc));
+
+        if (seg.OpenPause is { } open)
+        {
+            seg.OpenPause = null;
+            if (open.DerivedStartUtc < cut)
+            {
+                var elapsed = Clamp(_clock.UtcNow - open.WallStartUtc, TimeSpan.Zero, TimeSpan.MaxValue);
+                AddClosedPause(seg, open.Id, open.Reason, open.DerivedStartUtc,
+                    Clamp(elapsed, TimeSpan.Zero, cut - open.DerivedStartUtc), fx);
+            }
+        }
+
+        var active = Clamp(cut - seg.StartUtc - seg.PausedTotal, TimeSpan.Zero, currentActive);
+        var endUtc = CloseSegment(reason, active, fx);
+        FinishDay(endUtc, reason, fx);
+    }
+
+    private void FinishDay(DateTimeOffset endUtc, EndReason reason, List<EngineEffect> fx)
+    {
+        _day!.EndedUtc = endUtc;
+        fx.Add(new DayEnded(_day.Id, endUtc, reason));
+
+        _day = null;
+        _segment = null;
+        _state = TimerState.Idle;
+    }
+
+    /// <summary>Carga la instantánea re-anclando el activo y el posponer en el monotónico actual.</summary>
+    private void Load(EngineSnapshot snap)
+    {
+        var day = snap.Day!;
+        var s = snap.Segment!;
+        var nowMono = _clock.MonotonicTimestamp;
+
+        _day = new WorkDay
+        {
+            Id = day.Id,
+            LocalDate = day.LocalDate,
+            StartedUtc = day.StartedUtc,
+            ProfileSnapshot = day.ProfileSnapshot,
+        };
+
+        var seg = new SegmentState
+        {
+            Id = s.Id,
+            Type = s.Type,
+            StartUtc = s.StartUtc,
+            Planned = s.Planned,
+            ActiveAtResume = s.Active,
+            MonoAtResume = nowMono,
+            EarlyNotified = s.EarlyNotified,
+            DueNotified = s.DueNotified,
+            OpenPause = s.OpenPause is { } o
+                ? new OpenPauseState(o.Id, o.Reason, o.DerivedStartUtc, o.WallStartUtc, o.ResumeTo)
+                : null,
+            Snooze = s.SnoozedUntilUtc is { } until
+                ? new MonoDeadline(nowMono, Clamp(until - _clock.UtcNow, TimeSpan.Zero, TimeSpan.MaxValue))
+                : null,
+        };
+
+        foreach (var p in s.Pauses)
+        {
+            seg.Pauses.Add(new PauseInterval
+            {
+                Id = p.Id,
+                SegmentId = s.Id,
+                StartUtc = p.StartUtc,
+                EndUtc = p.EndUtc,
+                Reason = p.Reason,
+            });
+            seg.PausedTotal += p.EndUtc - p.StartUtc;
+        }
+
+        _segment = seg;
+        // Una instantánea en pausa sin pausa abierta no podría reanudarse: se toma como en curso.
+        _state = snap.State == TimerState.Paused && seg.OpenPause is null ? TimerState.Running : snap.State;
+    }
+
+    /// <summary>Salida voluntaria, misma fecha: el tiempo fuera queda como pausa AppClosed y se retoma.</summary>
+    private void ResumeAfterExit(DateTimeOffset exitedAtUtc, List<EngineEffect> fx)
+    {
+        var seg = _segment!;
+        if (seg.OpenPause is { } open)
+        {
+            ResumeCore(open, fx);
+            return;
+        }
+
+        // Salida limpia sin AppExit previo (el motor seguía contando): se agrega la pausa del tramo fuera.
+        var gap = _clock.UtcNow - exitedAtUtc;
+        if (gap > TimeSpan.Zero)
+            AddClosedPause(seg, Guid.NewGuid(), PauseReason.AppClosed,
+                seg.StartUtc + seg.ActiveAtResume + seg.PausedTotal, gap, fx);
+    }
+
+    /// <summary>Cierre inesperado reciente: el hueco desde el checkpoint es pausa Recovery; en pausa sigue en pausa.</summary>
+    private void ResumeAfterCrash(DateTimeOffset checkpointUtc, List<EngineEffect> fx)
+    {
+        if (!IsCounting) return;
+
+        var seg = _segment!;
+        var gap = _clock.UtcNow - checkpointUtc;
+        if (gap > TimeSpan.Zero)
+            AddClosedPause(seg, Guid.NewGuid(), PauseReason.Recovery,
+                seg.StartUtc + seg.ActiveAtResume + seg.PausedTotal, gap, fx);
     }
 
     private void EvaluateSnooze(List<EngineEffect> fx)
