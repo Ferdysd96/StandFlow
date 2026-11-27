@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StandFlow.Application/StandFlow.Application.csproj" />
+    <Project Path="src/StandFlow.Desktop/StandFlow.Desktop.csproj" />
+    <Project Path="src/StandFlow.Domain/StandFlow.Domain.csproj" />
+    <Project Path="src/StandFlow.Infrastructure/StandFlow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StandFlow.Tests/StandFlow.Tests.csproj" />
+  </Folder>
+</Solution>
