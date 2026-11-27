@@ -46,6 +46,205 @@ public class TimerEngineRecoveryTests
     }
 
     [Fact]
+    public void Snapshot_roundtrip_preserves_pauses_open_pause_and_snooze()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Manual);
+        _clock.Advance(M(5));
+        e.Resume();
+        _clock.Advance(M(50));
+        e.Tick();
+        Assert.Equal(TimerState.AwaitingConfirmation, e.View.State);
+        e.Snooze(M(5));
+        _clock.Advance(M(2));
+        e.Pause(PauseReason.Manual);
+
+        var json = JsonSerializer.Serialize(e.ToSnapshot());
+        var snap = JsonSerializer.Deserialize<EngineSnapshot>(json)!;
+        Assert.Single(snap.Segment!.Pauses);
+        Assert.NotNull(snap.Segment.OpenPause);
+        Assert.NotNull(snap.Segment.SnoozedUntilUtc);
+
+        var (restored, _, outcome) = Restore(snap, clean: false, checkpoint: _clock.UtcNow);
+
+        Assert.Equal(RecoveryOutcome.Resumed, outcome);
+        Assert.Equal(json, JsonSerializer.Serialize(restored.ToSnapshot()));
+        Assert.Equal(e.View, restored.View);
+    }
+
+    [Fact]
+    public void Snapshot_serializes_enums_as_strings()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Manual);
+
+        var json = JsonSerializer.Serialize(e.ToSnapshot());
+        Assert.Contains("\"State\":\"Paused\"", json);
+        Assert.Contains("\"Type\":\"Sitting\"", json);
+        Assert.Contains("\"Reason\":\"Manual\"", json);
+        Assert.Contains("\"ResumeTo\":\"Running\"", json);
+
+        var viaOptions = JsonSerializer.Serialize(e.ToSnapshot(), EngineSnapshot.JsonOptions);
+        Assert.Equal(TimerState.Paused, JsonSerializer.Deserialize<EngineSnapshot>(viaOptions, EngineSnapshot.JsonOptions)!.State);
+    }
+
+    [Fact]
+    public void Exit_while_manually_paused_returns_paused_manual()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Manual);
+        _clock.Advance(M(5));
+        e.AppExit();
+        Assert.Equal(PauseReason.Manual, e.View.PauseReason);
+        var exitedAt = _clock.UtcNow;
+        var snap = e.ToSnapshot();
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        var (restored, fx, outcome) = Restore(snap, clean: true, checkpoint: exitedAt, exitedAt: exitedAt);
+
+        Assert.Equal(RecoveryOutcome.Resumed, outcome);
+        Assert.Equal(TimerState.Paused, restored.View.State);
+        Assert.Equal(PauseReason.Manual, restored.View.PauseReason);
+        Assert.Empty(fx.OfType<PauseClosed>());
+
+        // La pausa Manual sigue abierta y cubre el tiempo fuera; al reanudar manualmente se cierra completa.
+        var pause = Assert.Single(restored.Resume().OfType<PauseClosed>()).Pause;
+        Assert.Equal(PauseReason.Manual, pause.Reason);
+        Assert.Equal(M(65), pause.EndUtc - pause.StartUtc);
+        Assert.Equal(M(10), restored.View.Active);
+    }
+
+    [Fact]
+    public void Clean_exit_without_AppExit_while_manually_paused_stays_paused()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Manual);
+        var exitedAt = _clock.UtcNow;
+        var snap = e.ToSnapshot();
+        _clock.Advance(M(30));
+
+        var (restored, _, _) = Restore(snap, clean: true, checkpoint: exitedAt, exitedAt: exitedAt);
+
+        Assert.Equal(TimerState.Paused, restored.View.State);
+        Assert.Equal(PauseReason.Manual, restored.View.PauseReason);
+    }
+
+    [Fact]
+    public void Crash_under_15m_resumes_automatic_pause_with_recovery_gap()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Lock);
+        _clock.Advance(M(3));
+        var checkpoint = _clock.UtcNow;
+        var snap = e.ToSnapshot();
+        _clock.Advance(M(5));
+
+        var (restored, fx, outcome) = Restore(snap, clean: false, checkpoint: checkpoint);
+
+        Assert.Equal(RecoveryOutcome.Resumed, outcome);
+        Assert.Equal(TimerState.Running, restored.View.State);
+        Assert.Equal(M(10), restored.View.Active);
+        var pauses = fx.OfType<PauseClosed>().Select(p => p.Pause).ToList();
+        Assert.Equal(2, pauses.Count);
+        Assert.Equal(PauseReason.Lock, pauses[0].Reason);
+        Assert.Equal(M(3), pauses[0].EndUtc - pauses[0].StartUtc);
+        Assert.Equal(PauseReason.Recovery, pauses[1].Reason);
+        Assert.Equal(M(5), pauses[1].EndUtc - pauses[1].StartUtc);
+        Assert.Equal(pauses[0].EndUtc, pauses[1].StartUtc);
+    }
+
+    [Fact]
+    public void Crash_under_15m_keeps_manual_pause()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Manual);
+        var checkpoint = _clock.UtcNow;
+        var snap = e.ToSnapshot();
+        _clock.Advance(M(5));
+
+        var (restored, fx, _) = Restore(snap, clean: false, checkpoint: checkpoint);
+
+        Assert.Equal(TimerState.Paused, restored.View.State);
+        Assert.Equal(PauseReason.Manual, restored.View.PauseReason);
+        Assert.Empty(fx.OfType<PauseClosed>());
+    }
+
+    [Fact]
+    public void AutoEnd_before_segment_start_discards_segment()
+    {
+        var e = Started(); // Moderado: Sitting 60 → Standing
+        _clock.Advance(M(10));
+        e.Skip();          // Standing empieza 12:10
+        var standingId = e.View.SegmentId!.Value;
+        _clock.Advance(M(10));
+
+        var fx = e.AutoEnd(new DateTimeOffset(2026, 11, 30, 12, 5, 0, TimeSpan.Zero));
+
+        Assert.Equal(standingId, Assert.Single(fx.OfType<SegmentDiscarded>()).SegmentId);
+        Assert.Empty(fx.OfType<SegmentClosed>());
+        Assert.Equal(new DateTimeOffset(2026, 11, 30, 12, 10, 0, TimeSpan.Zero), Assert.Single(fx.OfType<DayEnded>()).EndUtc);
+        Assert.Equal(TimerState.Idle, e.View.State);
+    }
+
+    [Fact]
+    public void Pause_manual_over_overnight_suspend_autoends_at_suspend()
+    {
+        _clock.Advance(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero) - _clock.UtcNow);
+        var e = Started();
+        _clock.Advance(M(30));
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(9), monotonicIncludesSleep: false);
+
+        var fx = e.Pause(PauseReason.Manual);
+
+        var dayEnded = Assert.Single(fx.OfType<DayEnded>());
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 2, 30, 0, TimeSpan.Zero), dayEnded.EndUtc);
+        Assert.Equal(EndReason.DayAutoEnded, dayEnded.Reason);
+        Assert.Equal(TimerState.Idle, e.View.State);
+    }
+
+    [Fact]
+    public void AppExit_over_overnight_suspend_autoends_at_suspend()
+    {
+        _clock.Advance(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero) - _clock.UtcNow);
+        var e = Started();
+        _clock.Advance(M(30));
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(9), monotonicIncludesSleep: false);
+
+        var fx = e.AppExit();
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 2, 30, 0, TimeSpan.Zero), Assert.Single(fx.OfType<DayEnded>()).EndUtc);
+        Assert.Equal(1800, Assert.Single(fx.OfType<SegmentClosed>()).Segment.ActualSeconds);
+        Assert.Equal(TimerState.Idle, e.View.State);
+        Assert.Equal(TimerState.Idle, e.ToSnapshot().State);
+    }
+
+    [Fact]
+    public void Overnight_suspend_cut_uses_derived_start_after_wall_jump()
+    {
+        _clock.Advance(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero) - _clock.UtcNow);
+        var e = Started();
+        _clock.Advance(M(30));
+        _clock.JumpWall(M(-10));   // reloj de pared retrocede: pared 02:20, línea derivada 02:30
+        e.NotifyClockChanged();
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(9), monotonicIncludesSleep: false);
+
+        var fx = e.Resume(PauseReason.Suspend);
+
+        var closed = Assert.Single(fx.OfType<SegmentClosed>()).Segment;
+        Assert.Equal(1800, closed.ActualSeconds);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 2, 30, 0, TimeSpan.Zero), closed.EndUtc);
+    }
+
+    [Fact]
     public void Snapshot_of_idle_engine_restores_nothing()
     {
         var e = new TimerEngine(_clock, Settings, RoutineDurations.Moderate);

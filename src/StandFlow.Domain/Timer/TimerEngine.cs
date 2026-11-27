@@ -194,7 +194,9 @@ public sealed class TimerEngine
 
     /// <summary>
     /// Salida voluntaria: pausa <see cref="PauseReason.AppClosed"/> (desde Running, Awaiting o Paused). Una
-    /// pausa previa se cierra y se reemplaza, conservando el estado al que se vuelve.
+    /// pausa automática previa se cierra y se reemplaza, conservando el estado al que se vuelve. Una pausa
+    /// <see cref="PauseReason.Manual"/> se mantiene abierta (cubre el tiempo fuera y al volver sigue en
+    /// pausa: solo se reanuda manualmente). Sobre una suspensión de otra fecha local, termina la jornada.
     /// </summary>
     public IReadOnlyList<EngineEffect> AppExit()
     {
@@ -203,7 +205,9 @@ public sealed class TimerEngine
         var before = _state;
         if (_state == TimerState.Paused)
         {
-            if (seg.OpenPause is not { } open || open.Reason == PauseReason.AppClosed) return [];
+            var fx0 = new List<EngineEffect>();
+            if (EndIfSuspendedAcrossDate(fx0)) return Done(fx0, before);
+            if (seg.OpenPause is not { } open || open.Reason is PauseReason.AppClosed or PauseReason.Manual) return [];
 
             var fx = new List<EngineEffect>();
             ClosePauseIfOpen(fx);
@@ -261,11 +265,8 @@ public sealed class TimerEngine
         var fx = new List<EngineEffect>();
         switch (plan.Outcome)
         {
-            case RecoveryOutcome.Resumed when exitedCleanly:
-                engine.ResumeAfterExit(plan.GapStartUtc!.Value, fx);
-                break;
             case RecoveryOutcome.Resumed:
-                engine.ResumeAfterCrash(plan.GapStartUtc!.Value, fx);
+                engine.ResumeAfterGap(plan.GapStartUtc!.Value, exitedCleanly ? PauseReason.AppClosed : PauseReason.Recovery, fx);
                 break;
             case RecoveryOutcome.ClosedDayAfterExit:
                 engine.CloseDayAt(plan.CloseAtUtc!.Value, EndReason.DayEnded, fx);
@@ -285,7 +286,8 @@ public sealed class TimerEngine
     /// del tiempo activo, acotado al activo acumulado desde la última reanudación: nunca borra trabajo
     /// registrado antes de una pausa previa ni se superpone a ella. Estando ya en pausa solo tiene efecto una pausa
     /// <see cref="PauseReason.Manual"/> sobre una automática: la automática se cierra y se abre una Manual
-    /// en ese instante, para que la reanudación automática ya no pueda quitarla.
+    /// en ese instante, para que la reanudación automática ya no pueda quitarla. Sobre una suspensión de
+    /// otra fecha local, cualquier pausa termina la jornada en el inicio de la suspensión.
     /// </summary>
     public IReadOnlyList<EngineEffect> Pause(PauseReason reason, DateTimeOffset? startedAtUtc = null)
     {
@@ -294,6 +296,8 @@ public sealed class TimerEngine
         var before = _state;
         if (_state == TimerState.Paused)
         {
+            var fx0 = new List<EngineEffect>();
+            if (EndIfSuspendedAcrossDate(fx0)) return Done(fx0, before);
             if (reason != PauseReason.Manual || seg.OpenPause is not { } open || open.Reason == PauseReason.Manual)
                 return [];
 
@@ -339,16 +343,23 @@ public sealed class TimerEngine
 
         var before = _state;
         var fx = new List<EngineEffect>();
-        if (open.Reason == PauseReason.Suspend
-            && RecoveryPlanner.LocalDate(_clock.UtcNow, _clock.LocalZone)
-                != RecoveryPlanner.LocalDate(open.WallStartUtc, _clock.LocalZone))
-        {
-            CloseDayAt(open.WallStartUtc, EndReason.DayAutoEnded, fx);
-            return Done(fx, before);
-        }
-
-        ResumeCore(open, fx);
+        if (!EndIfSuspendedAcrossDate(fx)) ResumeCore(open, fx);
         return Done(fx, before);
+    }
+
+    /// <summary>
+    /// Si la pausa abierta es una suspensión que empezó en otra fecha local (comparada por la pared), cierra
+    /// segmento y jornada en el inicio derivado de la pausa (<see cref="EndReason.DayAutoEnded"/>): las horas
+    /// dormidas no se registran (Review Focus 1).
+    /// </summary>
+    private bool EndIfSuspendedAcrossDate(List<EngineEffect> fx)
+    {
+        if (_state != TimerState.Paused || _segment is not { OpenPause: { Reason: PauseReason.Suspend } open }) return false;
+        if (RecoveryPlanner.LocalDate(_clock.UtcNow, _clock.LocalZone)
+            == RecoveryPlanner.LocalDate(open.WallStartUtc, _clock.LocalZone)) return false;
+
+        CloseDayAt(open.DerivedStartUtc, EndReason.DayAutoEnded, fx);
+        return true;
     }
 
     /// <summary>
@@ -531,10 +542,10 @@ public sealed class TimerEngine
         }
     }
 
-    private void ResumeCore(OpenPauseState open, List<EngineEffect> fx)
+    private void ResumeCore(OpenPauseState open, List<EngineEffect> fx, DateTimeOffset? pauseEndWallUtc = null)
     {
         var seg = _segment!;
-        ClosePauseIfOpen(fx);
+        ClosePauseIfOpen(fx, pauseEndWallUtc);
         seg.MonoAtResume = _clock.MonotonicTimestamp;
 
         if (open.ResumeTo == TimerState.AwaitingConfirmation && seg.ActiveAtResume < seg.Planned)
@@ -549,8 +560,9 @@ public sealed class TimerEngine
     }
 
     /// <summary>
-    /// Cierra segmento y jornada en <paramref name="atUtc"/> (acotado a [inicio del segmento, ahora]) sobre la
-    /// línea de tiempo derivada: las pausas que empiezan en t o después se descartan, la que lo cruza se
+    /// Cierra segmento y jornada en <paramref name="atUtc"/> (acotado a ahora) sobre la línea de tiempo
+    /// derivada. Si t no es posterior al inicio del segmento en curso, este se descarta y la jornada termina
+    /// en su inicio (los segmentos anteriores, ya cerrados, no se tocan). Si no, las pausas que empiezan en t o después se descartan, la que lo cruza se
     /// recorta en t, y el activo es lo que queda hasta t (nunca más que el activo actual). Las pausas ya
     /// emitidas que se recortan o descartan quedan corregidas en <see cref="SegmentClosed"/>.
     /// </summary>
@@ -560,7 +572,14 @@ public sealed class TimerEngine
         var now = _clock.UtcNow;
         var currentActive = Active;
         var cut = atUtc > now ? now : atUtc;
-        if (cut < seg.StartUtc) cut = seg.StartUtc;
+        if (cut <= seg.StartUtc)
+        {
+            // El segmento en curso empezó en t o después: no tiene tiempo dentro de la jornada.
+            fx.Add(new SegmentDiscarded(seg.Id));
+            _segment = null;
+            FinishDay(seg.StartUtc, reason, fx);
+            return;
+        }
 
         seg.Pauses.RemoveAll(p => p.StartUtc >= cut);
         foreach (var p in seg.Pauses)
@@ -647,33 +666,35 @@ public sealed class TimerEngine
         _state = snap.State == TimerState.Paused && seg.OpenPause is null ? TimerState.Running : snap.State;
     }
 
-    /// <summary>Salida voluntaria, misma fecha: el tiempo fuera queda como pausa AppClosed y se retoma.</summary>
-    private void ResumeAfterExit(DateTimeOffset exitedAtUtc, List<EngineEffect> fx)
+    /// <summary>
+    /// Retoma tras el tramo fuera de la app (desde <paramref name="gapStartUtc"/>: salida o checkpoint), que
+    /// queda como pausa <paramref name="gapReason"/> (AppClosed o Recovery):
+    /// <list type="bullet">
+    /// <item>Pausa Manual abierta: sigue en pausa; la pausa Manual continúa y cubre el tramo fuera.</item>
+    /// <item>Pausa abierta de la misma razón (AppClosed tras "Salir"): se cierra ahora y se reanuda.</item>
+    /// <item>Otra pausa automática (Lock, Idle, Suspend…): ningún evento del proceso nuevo la quitaría, así que
+    /// se cierra en el inicio del tramo, se agrega la pausa del tramo y se reanuda.</item>
+    /// <item>Contando: se agrega la pausa del tramo.</item>
+    /// </list>
+    /// </summary>
+    private void ResumeAfterGap(DateTimeOffset gapStartUtc, PauseReason gapReason, List<EngineEffect> fx)
     {
         var seg = _segment!;
         if (seg.OpenPause is { } open)
         {
-            ResumeCore(open, fx);
-            return;
+            if (open.Reason == PauseReason.Manual) return;
+            if (open.Reason == gapReason)
+            {
+                ResumeCore(open, fx);
+                return;
+            }
+
+            ResumeCore(open, fx, pauseEndWallUtc: gapStartUtc);
         }
 
-        // Salida limpia sin AppExit previo (el motor seguía contando): se agrega la pausa del tramo fuera.
-        var gap = _clock.UtcNow - exitedAtUtc;
+        var gap = _clock.UtcNow - gapStartUtc;
         if (gap > TimeSpan.Zero)
-            AddClosedPause(seg, Guid.NewGuid(), PauseReason.AppClosed,
-                seg.StartUtc + seg.ActiveAtResume + seg.PausedTotal, gap, fx);
-    }
-
-    /// <summary>Cierre inesperado reciente: el hueco desde el checkpoint es pausa Recovery; en pausa sigue en pausa.</summary>
-    private void ResumeAfterCrash(DateTimeOffset checkpointUtc, List<EngineEffect> fx)
-    {
-        if (!IsCounting) return;
-
-        var seg = _segment!;
-        var gap = _clock.UtcNow - checkpointUtc;
-        if (gap > TimeSpan.Zero)
-            AddClosedPause(seg, Guid.NewGuid(), PauseReason.Recovery,
-                seg.StartUtc + seg.ActiveAtResume + seg.PausedTotal, gap, fx);
+            AddClosedPause(seg, Guid.NewGuid(), gapReason, seg.StartUtc + seg.ActiveAtResume + seg.PausedTotal, gap, fx);
     }
 
     private void EvaluateSnooze(List<EngineEffect> fx)
@@ -702,12 +723,15 @@ public sealed class TimerEngine
             resumeTo);
     }
 
-    /// <summary>Cierra la pausa abierta (si la hay): duración = diferencia de pared, acotada a ≥ 0.</summary>
-    private void ClosePauseIfOpen(List<EngineEffect> fx)
+    /// <summary>
+    /// Cierra la pausa abierta (si la hay) en <paramref name="endWallUtc"/> (por defecto ahora): duración =
+    /// diferencia de pared, acotada a ≥ 0.
+    /// </summary>
+    private void ClosePauseIfOpen(List<EngineEffect> fx, DateTimeOffset? endWallUtc = null)
     {
         if (_segment is not { OpenPause: { } open } seg) return;
 
-        var duration = Clamp(_clock.UtcNow - open.WallStartUtc, TimeSpan.Zero, TimeSpan.MaxValue);
+        var duration = Clamp((endWallUtc ?? _clock.UtcNow) - open.WallStartUtc, TimeSpan.Zero, TimeSpan.MaxValue);
         AddClosedPause(seg, open.Id, open.Reason, open.DerivedStartUtc, duration, fx);
         seg.OpenPause = null;
     }
