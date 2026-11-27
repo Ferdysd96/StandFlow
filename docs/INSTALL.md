@@ -7,7 +7,7 @@ Requiere Windows 10 (19041) o superior, 64 bits. No hace falta instalar .NET: el
 1. Ejecuta `StandFlow-{versión}-setup.exe`. No pide permisos de administrador: se instala solo para tu usuario en `%LocalAppData%\Programs\StandFlow`.
 2. Como el instalador no está firmado, Windows SmartScreen puede mostrar "Windows protegió su PC". Pulsa **Más información** y luego **Ejecutar de todas formas**.
 3. Deja marcada la opción **Iniciar StandFlow con Windows** si quieres que arranque minimizado en la bandeja al iniciar sesión.
-4. Si StandFlow está abierto, el instalador lo cierra y lo vuelve a abrir al terminar.
+4. Si StandFlow está abierto, el instalador te pedirá cerrarlo (bandeja del sistema, clic derecho, **Salir**) antes de continuar.
 
 Encontrarás el acceso directo en el menú Inicio.
 
@@ -23,7 +23,7 @@ Se puede activar o desactivar durante la instalación o desde **Configuración**
 
 ## Desinstalar
 
-Desde **Configuración de Windows, Aplicaciones, Aplicaciones instaladas**. La desinstalación cierra la aplicación, elimina archivos, acceso directo, entrada de inicio automático y registro de notificaciones, y pregunta si quieres borrar también tus datos e historial. La opción predeterminada es **No**: los datos se conservan en `%LocalAppData%\StandFlow` y se reutilizan si vuelves a instalar.
+Desde **Configuración de Windows, Aplicaciones, Aplicaciones instaladas**. Antes de desinstalar, cierra StandFlow desde la bandeja (**Salir**). La desinstalación elimina archivos, acceso directo, entrada de inicio automático y registro de notificaciones, y pregunta si quieres borrar también tus datos e historial. La opción predeterminada es **No**: los datos se conservan en `%LocalAppData%\StandFlow` y se reutilizan si vuelves a instalar.
 
 ## Dónde están los datos y los logs
 

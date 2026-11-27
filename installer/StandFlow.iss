@@ -1,6 +1,5 @@
-; Instalador per-user de StandFlow. Se compila con build.ps1 (ISCC.exe), que define:
+﻿; Instalador per-user de StandFlow. Se compila con build.ps1 (ISCC.exe), que define:
 ;   AppVersion, PublishDir (salida de dotnet publish) y OutputDir.
-; No compilado ni probado en el entorno de desarrollo inicial: ver docs/INSTALL.md.
 
 #ifndef AppVersion
   #define AppVersion "1.0.0"

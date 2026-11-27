@@ -30,7 +30,10 @@ function New-IconPng([int]$size) {
     $path.AddArc($s - $d, $s - $d, $d, $d, 0, 90)
     $path.AddArc(0, $s - $d, $d, $d, 90, 90)
     $path.CloseFigure()
-    $g.FillPath((New-Object System.Drawing.SolidBrush $green), $path)
+    $brush = New-Object System.Drawing.SolidBrush $green
+    $g.FillPath($brush, $path)
+    $brush.Dispose()
+    $path.Dispose()
 
     # Silueta: tablero del escritorio, columna central y base.
     $g.FillRectangle($white, $s * 0.18, $s * 0.28, $s * 0.64, $s * 0.09)   # tablero
