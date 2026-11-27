@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TransitionToStandingTitle" xml:space="preserve">
+    <value>Es momento de trabajar de pie</value>
+  </data>
+  <data name="TransitionToStandingBody" xml:space="preserve">
+    <value>Llevas {0} min sentado.</value>
+    <comment>{0} = minutos sentado</comment>
+  </data>
+  <data name="TransitionToSittingTitle" xml:space="preserve">
+    <value>Es momento de sentarte</value>
+  </data>
+  <data name="TransitionToSittingBody" xml:space="preserve">
+    <value>{0} completado.</value>
+    <comment>{0} = nombre de la actividad actual</comment>
+  </data>
+  <data name="TransitionToMovementTitle" xml:space="preserve">
+    <value>Camina o estírate durante {0} minutos</value>
+    <comment>{0} = minutos de movimiento del perfil</comment>
+  </data>
+  <data name="TransitionToMovementBody" xml:space="preserve">
+    <value>Buen momento para moverte.</value>
+  </data>
+  <data name="TransitionReminderBody" xml:space="preserve">
+    <value>Recordatorio</value>
+  </data>
+  <data name="EarlyReminderTitle" xml:space="preserve">
+    <value>En {0} min te toca: {1}</value>
+    <comment>{0} = minutos de anticipación, {1} = próxima actividad</comment>
+  </data>
+  <data name="GoalTitle" xml:space="preserve">
+    <value>¡Has alcanzado tu objetivo diario!</value>
+  </data>
+  <data name="GoalBody" xml:space="preserve">
+    <value>{0} min de pie hoy.</value>
+    <comment>{0} = objetivo diario de pie en minutos</comment>
+  </data>
+  <data name="StartPromptTitle" xml:space="preserve">
+    <value>¿Comenzar jornada?</value>
+  </data>
+  <data name="StartPromptBody" xml:space="preserve">
+    <value>Tu horario empieza a las {0}.</value>
+    <comment>{0} = hora de inicio HH:mm</comment>
+  </data>
+  <data name="EndPromptTitle" xml:space="preserve">
+    <value>¿Finalizar jornada?</value>
+  </data>
+  <data name="EndPromptBody" xml:space="preserve">
+    <value>Tu horario terminó a las {0}.</value>
+    <comment>{0} = hora de término HH:mm</comment>
+  </data>
+  <data name="ButtonConfirm" xml:space="preserve">
+    <value>Ya cambié</value>
+  </data>
+  <data name="ButtonSnooze" xml:space="preserve">
+    <value>Posponer {0} min</value>
+    <comment>{0} = minutos de posponer</comment>
+  </data>
+  <data name="ButtonExtend5" xml:space="preserve">
+    <value>+5 min</value>
+  </data>
+  <data name="ButtonStartDay" xml:space="preserve">
+    <value>Comenzar</value>
+  </data>
+  <data name="ButtonEndDay" xml:space="preserve">
+    <value>Finalizar</value>
+  </data>
+  <data name="ButtonKeepWorking" xml:space="preserve">
+    <value>Seguir trabajando</value>
+  </data>
+  <data name="ActivitySitting" xml:space="preserve">
+    <value>Sentado</value>
+  </data>
+  <data name="ActivityStanding" xml:space="preserve">
+    <value>De pie</value>
+  </data>
+  <data name="ActivityMovement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+</root>
