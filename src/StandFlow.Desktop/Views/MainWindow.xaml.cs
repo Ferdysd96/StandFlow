@@ -22,6 +22,9 @@ public partial class MainWindow
         Loaded += OnLoaded;
     }
 
+    /// <summary>Anfitrión de los <c>ContentDialog</c> de WPF-UI (cubre toda la ventana).</summary>
+    public Wpf.Ui.Controls.ContentDialogHost DialogHost => RootContentDialog;
+
     /// <summary>Navega a la sección; si la ventana aún no cargó, lo hace al cargar.</summary>
     public void NavigateTo(Type pageType)
     {

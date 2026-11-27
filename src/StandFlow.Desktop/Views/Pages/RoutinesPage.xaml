@@ -3,20 +3,370 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
       xmlns:vm="clr-namespace:StandFlow.Desktop.ViewModels"
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance Type=vm:RoutinesViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">
-    <StackPanel Margin="24">
-        <TextBlock Text="{Binding Title}"
-                   FontSize="28"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-        <TextBlock Margin="0,8,0,0"
-                   Text="{Binding Description}"
-                   TextWrapping="Wrap"
-                   FontSize="14"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,8" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="DayToggle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="24,16,24,0" MaxWidth="900" HorizontalAlignment="Left">
+
+            <ui:InfoBar Margin="0,0,0,8"
+                        Severity="Error"
+                        IsClosable="True"
+                        IsOpen="{Binding HasError, Mode=TwoWay}"
+                        Message="{Binding ErrorMessage}"
+                        AutomationProperties.Name="{Binding ErrorMessage}" />
+            <ui:InfoBar Margin="0,0,0,8"
+                        Severity="Success"
+                        IsClosable="True"
+                        IsOpen="{Binding HasNotice, Mode=TwoWay}"
+                        Message="{Binding NoticeMessage}"
+                        AutomationProperties.Name="{Binding NoticeMessage}" />
     </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,24,24,12">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Title}"
+                       FontSize="28"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <TextBlock Margin="0,8,0,0"
+                       Text="{Binding Description}"
+                       TextWrapping="Wrap"
+                       FontSize="14"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+            <!-- Perfiles -->
+            <Grid Margin="0,12,0,8">
+                <TextBlock Style="{StaticResource SectionTitle}"
+                           Margin="0"
+                           VerticalAlignment="Center"
+                           Text="{x:Static res:Strings.RoutinesProfilesHeader}" />
+                <ui:Button HorizontalAlignment="Right"
+                           Appearance="Primary"
+                           Content="{x:Static res:Strings.RoutinesNewProfile}"
+                           Command="{Binding NewProfileCommand}"
+                           AutomationProperties.Name="{x:Static res:Strings.RoutinesNewProfile}">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon Symbol="Add24" />
+                    </ui:Button.Icon>
+                </ui:Button>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Profiles}" KeyboardNavigation.TabNavigation="Continue">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}"
+                                AutomationProperties.Name="{Binding CardAutomationName}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="16"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Border Margin="10,0,0,0" Padding="8,2" CornerRadius="4"
+                                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                                Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="{x:Static res:Strings.BadgeActive}"
+                                                       Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </Border>
+                                        <Border Margin="8,0,0,0" Padding="8,2" CornerRadius="4"
+                                                BorderThickness="1"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                Visibility="{Binding IsBuiltIn, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="{x:Static res:Strings.BadgeBuiltIn}"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Border Margin="0,0,8,0" Padding="10,4" CornerRadius="12" BorderThickness="1"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                         Fill="{StaticResource SittingBrush}" />
+                                                <TextBlock Text="{Binding SittingText}"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Margin="0,0,8,0" Padding="10,4" CornerRadius="12" BorderThickness="1"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                         Fill="{StaticResource StandingBrush}" />
+                                                <TextBlock Text="{Binding StandingText}"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Margin="0,0,8,0" Padding="10,4" CornerRadius="12" BorderThickness="1"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                         Fill="{StaticResource MovementBrush}" />
+                                                <TextBlock Text="{Binding MovementText}"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Margin="0,0,6,0"
+                                               Content="{x:Static res:Strings.ActionUse}"
+                                               IsEnabled="{Binding CanUse}"
+                                               Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               AutomationProperties.Name="{Binding UseAutomationName}" />
+                                    <ui:Button Margin="0,0,6,0"
+                                               Content="{x:Static res:Strings.ActionEdit}"
+                                               IsEnabled="{Binding CanEdit}"
+                                               Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               AutomationProperties.Name="{Binding EditAutomationName}" />
+                                    <ui:Button Margin="0,0,6,0"
+                                               Content="{x:Static res:Strings.ActionDuplicate}"
+                                               Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               AutomationProperties.Name="{Binding DuplicateAutomationName}" />
+                                    <ui:Button Content="{x:Static res:Strings.ActionDelete}"
+                                               IsEnabled="{Binding CanDelete}"
+                                               Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}"
+                                               AutomationProperties.Name="{Binding DeleteAutomationName}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Editor de perfil -->
+            <Border Style="{StaticResource CardBorder}"
+                    Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding EditorTitle}"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,12"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.EditorName}" />
+                    <ui:TextBox MaxLength="40"
+                                Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="{x:Static res:Strings.EditorName}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.EditorSitting}" />
+                            <ui:NumberBox Width="160" Minimum="1" Maximum="240" MaxDecimalPlaces="0" SmallChange="1"
+                                          Value="{Binding EditSitting, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.EditorSitting}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.EditorStanding}" />
+                            <ui:NumberBox Width="160" Minimum="1" Maximum="240" MaxDecimalPlaces="0" SmallChange="1"
+                                          Value="{Binding EditStanding, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.EditorStanding}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.EditorMovement}" />
+                            <ui:NumberBox Width="160" Minimum="1" Maximum="240" MaxDecimalPlaces="0" SmallChange="1"
+                                          IsEnabled="{Binding EditMovementEnabled}"
+                                          Value="{Binding EditMovement, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.EditorMovement}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch Margin="0,12,0,0"
+                                     Content="{x:Static res:Strings.EditorMovementEnabled}"
+                                     IsChecked="{Binding EditMovementEnabled}"
+                                     AutomationProperties.Name="{x:Static res:Strings.EditorMovementEnabled}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <ui:Button Margin="0,0,8,0"
+                                   Appearance="Primary"
+                                   Content="{x:Static res:Strings.EditorSave}"
+                                   Command="{Binding SaveProfileCommand}"
+                                   AutomationProperties.Name="{x:Static res:Strings.EditorSave}" />
+                        <ui:Button Content="{x:Static res:Strings.ActionCancel}"
+                                   Command="{Binding CancelEditCommand}"
+                                   AutomationProperties.Name="{x:Static res:Strings.ActionCancel}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Horario y objetivos -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.ScheduleHeader}" />
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ScheduleDays}" />
+                    <StackPanel Orientation="Horizontal" KeyboardNavigation.TabNavigation="Continue">
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DayMondayShort}"
+                                      IsChecked="{Binding Monday}" AutomationProperties.Name="{x:Static res:Strings.DayMonday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DayTuesdayShort}"
+                                      IsChecked="{Binding Tuesday}" AutomationProperties.Name="{x:Static res:Strings.DayTuesday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DayWednesdayShort}"
+                                      IsChecked="{Binding Wednesday}" AutomationProperties.Name="{x:Static res:Strings.DayWednesday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DayThursdayShort}"
+                                      IsChecked="{Binding Thursday}" AutomationProperties.Name="{x:Static res:Strings.DayThursday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DayFridayShort}"
+                                      IsChecked="{Binding Friday}" AutomationProperties.Name="{x:Static res:Strings.DayFriday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DaySaturdayShort}"
+                                      IsChecked="{Binding Saturday}" AutomationProperties.Name="{x:Static res:Strings.DaySaturday}" />
+                        <ToggleButton Style="{StaticResource DayToggle}" Content="{x:Static res:Strings.DaySundayShort}"
+                                      IsChecked="{Binding Sunday}" AutomationProperties.Name="{x:Static res:Strings.DaySunday}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ScheduleStart}" />
+                            <ComboBox Width="120"
+                                      ItemsSource="{Binding Times}"
+                                      SelectedItem="{Binding WorkStart}"
+                                      ItemStringFormat="{}{0:HH\:mm}"
+                                      AutomationProperties.Name="{x:Static res:Strings.ScheduleStart}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.ScheduleEnd}" />
+                            <ComboBox Width="120"
+                                      ItemsSource="{Binding Times}"
+                                      SelectedItem="{Binding WorkEnd}"
+                                      ItemStringFormat="{}{0:HH\:mm}"
+                                      AutomationProperties.Name="{x:Static res:Strings.ScheduleEnd}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.GoalsHeader}" />
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.GoalStanding}" />
+                            <ui:NumberBox Width="200" Minimum="0" Maximum="600" MaxDecimalPlaces="0" SmallChange="5"
+                                          Value="{Binding StandingGoal, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.GoalStanding}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.GoalMovement}" />
+                            <ui:NumberBox Width="200" Minimum="0" Maximum="600" MaxDecimalPlaces="0" SmallChange="5"
+                                          Value="{Binding MovementGoal, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.GoalMovement}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <ui:Button Margin="0,16,0,0"
+                               HorizontalAlignment="Left"
+                               Appearance="Primary"
+                               Content="{x:Static res:Strings.ScheduleSave}"
+                               Command="{Binding SaveScheduleCommand}"
+                               AutomationProperties.Name="{x:Static res:Strings.ScheduleSave}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Estimación -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.EstimateHeader}" />
+            <Border Style="{StaticResource CardBorder}" AutomationProperties.Name="{x:Static res:Strings.EstimateHeader}">
+                <StackPanel>
+                    <TextBlock Text="{Binding EstimateInvalidText}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EstimateValid}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <StackPanel Visibility="{Binding EstimateValid, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding EstimateBasis}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding EstimateWorkday}" Margin="0,2,0,10"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource SittingBrush}" />
+                            <TextBlock Width="100" Text="{x:Static res:Strings.ActivitySitting}"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{Binding EstimateSitting}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource StandingBrush}" />
+                            <TextBlock Width="100" Text="{x:Static res:Strings.ActivityStanding}"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{Binding EstimateStanding}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource MovementBrush}" />
+                            <TextBlock Width="100" Text="{x:Static res:Strings.ActivityMovement}"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{Binding EstimateMovement}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon.Style>
+                                    <Style TargetType="ui:SymbolIcon">
+                                        <Setter Property="Symbol" Value="DismissCircle24" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EstimateMeetsGoal}" Value="True">
+                                                <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                            <TextBlock Text="{Binding EstimateGoalText}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+    </Grid>
 </Page>

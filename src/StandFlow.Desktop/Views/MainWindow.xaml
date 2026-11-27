@@ -76,5 +76,7 @@
                 </ui:NavigationViewItem>
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
+
+        <ui:ContentDialogHost x:Name="RootContentDialog" Grid.RowSpan="2" />
     </Grid>
 </ui:FluentWindow>

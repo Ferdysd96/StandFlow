@@ -3,20 +3,213 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
       xmlns:vm="clr-namespace:StandFlow.Desktop.ViewModels"
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">
-    <StackPanel Margin="24">
-        <TextBlock Text="{Binding Title}"
-                   FontSize="28"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-        <TextBlock Margin="0,8,0,0"
-                   Text="{Binding Description}"
-                   TextWrapping="Wrap"
-                   FontSize="14"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Page.Resources>
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,8" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,16,24,0" MaxWidth="900" HorizontalAlignment="Left">
+
+                <ui:InfoBar Margin="0,0,0,8"
+                            Severity="Error"
+                            IsClosable="True"
+                            IsOpen="{Binding HasError, Mode=TwoWay}"
+                            Message="{Binding ErrorMessage}"
+                            AutomationProperties.Name="{Binding ErrorMessage}" />
+                <ui:InfoBar Margin="0,0,0,8"
+                            Severity="Success"
+                            IsClosable="True"
+                            IsOpen="{Binding HasNotice, Mode=TwoWay}"
+                            Message="{Binding NoticeMessage}"
+                            AutomationProperties.Name="{Binding NoticeMessage}" />
     </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,24,24,12">
+            <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Title}"
+                           FontSize="28"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Margin="0,8,0,0"
+                           Text="{Binding Description}"
+                           TextWrapping="Wrap"
+                           FontSize="14"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                <!-- Apariencia y transición -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SettingsAppearance}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.SettingsTheme}" />
+                        <ComboBox Width="240" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Themes}"
+                                  SelectedItem="{Binding SelectedTheme}"
+                                  DisplayMemberPath="Label"
+                                  AutomationProperties.Name="{x:Static res:Strings.SettingsTheme}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Margin="0,16,0,4" Text="{x:Static res:Strings.SettingsTransition}" />
+                        <ComboBox Width="240" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Transitions}"
+                                  SelectedItem="{Binding SelectedTransition}"
+                                  DisplayMemberPath="Label"
+                                  AutomationProperties.Name="{x:Static res:Strings.SettingsTransition}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Notificaciones -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SettingsNotifications}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <ui:ToggleSwitch Content="{x:Static res:Strings.SettingsSoundEnabled}"
+                                         IsChecked="{Binding SoundEnabled}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsSoundEnabled}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Margin="0,12,0,4" Text="{x:Static res:Strings.SettingsVolume}" />
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding SoundEnabled}">
+                            <Slider Width="240" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                                    TickFrequency="10" IsSnapToTickEnabled="False"
+                                    VerticalAlignment="Center"
+                                    Value="{Binding SoundVolume}"
+                                    AutomationProperties.Name="{x:Static res:Strings.SettingsVolume}" />
+                            <TextBlock Width="40" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding SoundVolume, StringFormat={}{0:0}}"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <ui:Button Margin="12,0,0,0"
+                                       Content="{x:Static res:Strings.SettingsTestSound}"
+                                       Command="{Binding TestSoundCommand}"
+                                       AutomationProperties.Name="{x:Static res:Strings.SettingsTestSound}">
+                                <ui:Button.Icon>
+                                    <ui:SymbolIcon Symbol="Speaker224" />
+                                </ui:Button.Icon>
+                            </ui:Button>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.SettingsEarlyReminder}" />
+                                <ui:NumberBox Width="260" Minimum="0" Maximum="10" MaxDecimalPlaces="0" SmallChange="1"
+                                              Value="{Binding EarlyReminderMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                              AutomationProperties.Name="{x:Static res:Strings.SettingsEarlyReminder}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.SettingsSnooze}" />
+                                <ui:NumberBox Width="160" Minimum="1" Maximum="60" MaxDecimalPlaces="0" SmallChange="1"
+                                              Value="{Binding SnoozeMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                              AutomationProperties.Name="{x:Static res:Strings.SettingsSnooze}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ui:ToggleSwitch Margin="0,12,0,0"
+                                         Content="{x:Static res:Strings.SettingsNotifyOutside}"
+                                         IsChecked="{Binding NotifyOutsideWorkHours}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsNotifyOutside}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Inactividad -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SettingsInactivity}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <ui:ToggleSwitch Content="{x:Static res:Strings.SettingsIdleAutoPause}"
+                                         IsChecked="{Binding IdleAutoPause}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsIdleAutoPause}" />
+                        <StackPanel Margin="0,12,0,0" IsEnabled="{Binding IdleAutoPause}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{x:Static res:Strings.SettingsIdleThreshold}" />
+                            <ui:NumberBox Width="160" HorizontalAlignment="Left" Minimum="1" Maximum="60" MaxDecimalPlaces="0" SmallChange="1"
+                                          Value="{Binding IdleThresholdMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsIdleThreshold}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Sistema -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SettingsSystem}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <ui:ToggleSwitch Content="{x:Static res:Strings.SettingsPauseOnLock}"
+                                         IsChecked="{Binding PauseOnLock}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsPauseOnLock}" />
+                        <ui:ToggleSwitch Margin="0,8,0,0"
+                                         Content="{x:Static res:Strings.SettingsStartWithWindows}"
+                                         IsChecked="{Binding StartWithWindows}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsStartWithWindows}" />
+                        <ui:ToggleSwitch Margin="0,8,0,0"
+                                         Content="{x:Static res:Strings.SettingsMinimizeToTray}"
+                                         IsChecked="{Binding MinimizeToTrayOnClose}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SettingsMinimizeToTray}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Datos -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SettingsData}" />
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button Margin="0,0,8,0"
+                                   Content="{x:Static res:Strings.SettingsOpenData}"
+                                   Command="{Binding OpenDataFolderCommand}"
+                                   AutomationProperties.Name="{x:Static res:Strings.SettingsOpenData}">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="Folder24" />
+                            </ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button Content="{x:Static res:Strings.SettingsOpenLogs}"
+                                   Command="{Binding OpenLogsFolderCommand}"
+                                   AutomationProperties.Name="{x:Static res:Strings.SettingsOpenLogs}">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="DocumentText24" />
+                            </ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Barra de guardado fija: siempre visible, deshabilitada sin cambios. -->
+        <Border Grid.Row="2"
+                Padding="24,10"
+                Background="{DynamicResource ApplicationBackgroundBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <ui:Button HorizontalAlignment="Left"
+                       Appearance="Primary"
+                       Content="{x:Static res:Strings.SettingsSaveButton}"
+                       Command="{Binding SaveCommand}"
+                       AutomationProperties.Name="{x:Static res:Strings.SettingsSaveButton}">
+                <ui:Button.Icon>
+                    <ui:SymbolIcon Symbol="Save24" />
+                </ui:Button.Icon>
+            </ui:Button>
+        </Border>
+    </Grid>
 </Page>

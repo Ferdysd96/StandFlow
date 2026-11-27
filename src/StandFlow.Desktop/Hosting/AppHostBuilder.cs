@@ -68,6 +68,7 @@ public static class AppHostBuilder
         // Shell de escritorio.
         services.AddSingleton<AppLifetime>();
         services.AddSingleton<UiDispatcher>();
+        services.AddSingleton<DialogService>();
         services.AddSingleton<MainWindow>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<NavigationService>();
