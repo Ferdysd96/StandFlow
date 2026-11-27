@@ -27,6 +27,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<SystemClock>();
         services.AddSingleton<IClock>(sp => sp.GetRequiredService<SystemClock>());
+        services.AddSingleton<ITimeZoneRefresher>(sp => sp.GetRequiredService<SystemClock>());
         services.AddSingleton<ITimerScheduler, ThreadingTimerScheduler>();
         services.AddSingleton<IIdleDetector, Win32IdleDetector>();
         services.AddSingleton<ISystemEventsSource, SystemEventsSource>();

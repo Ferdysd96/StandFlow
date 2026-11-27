@@ -11,6 +11,8 @@ using StandFlow.Domain.Statistics;
 using StandFlow.Domain.Time;
 using StandFlow.Domain.Timer;
 
+using SettingsCopier = StandFlow.Application.Settings.SettingsService;
+
 namespace StandFlow.Application.Sessions;
 
 /// <summary>
@@ -96,6 +98,12 @@ public sealed class SessionService : IAsyncDisposable
     public event EventHandler? Changed;
 
     public SessionSnapshotView Current => Volatile.Read(ref _current);
+
+    /// <summary>
+    /// Copia de la configuración que aplica la sesión (la cargada al inicializar o la última de
+    /// <see cref="ApplySettingsAsync"/>). Tras aplicar una configuración nueva se dispara <see cref="Changed"/>.
+    /// </summary>
+    public UserSettings Settings => SettingsCopier.Copy(Volatile.Read(ref _settings));
 
     /// <summary>Para pruebas: true mientras un comando o checkpoint tiene tomado el semáforo.</summary>
     internal bool IsBusy => _gate.CurrentCount == 0;

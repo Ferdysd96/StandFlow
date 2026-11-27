@@ -1,9 +1,10 @@
 using System.Diagnostics;
+using StandFlow.Application.Abstractions;
 using StandFlow.Domain.Time;
 
 namespace StandFlow.Infrastructure.Platform;
 
-public sealed class SystemClock : IClock
+public sealed class SystemClock : IClock, ITimeZoneRefresher
 {
     private TimeZoneInfo _local = TimeZoneInfo.Local;
 
@@ -21,4 +22,6 @@ public sealed class SystemClock : IClock
         TimeZoneInfo.ClearCachedData();
         Volatile.Write(ref _local, TimeZoneInfo.Local);
     }
+
+    void ITimeZoneRefresher.Refresh() => OnTimeChanged();
 }
