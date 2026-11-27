@@ -17,6 +17,16 @@ public class DateRangeResolverTests
         => Assert.Equal((DateOnly.Parse(from), DateOnly.Parse(to)), DateRangeResolver.Resolve(p, Today));
 
     [Fact]
+    public void ThisWeek_on_sunday_starts_previous_monday()
+        => Assert.Equal((new DateOnly(2026, 11, 23), new DateOnly(2026, 11, 29)),
+            DateRangeResolver.Resolve(StatsPeriod.ThisWeek, new DateOnly(2026, 11, 29)));
+
+    [Fact]
+    public void PreviousMonth_in_january_is_december_of_previous_year()
+        => Assert.Equal((new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 31)),
+            DateRangeResolver.Resolve(StatsPeriod.PreviousMonth, new DateOnly(2026, 1, 15)));
+
+    [Fact]
     public void Custom_returns_given_range()
         => Assert.Equal((new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9)),
             DateRangeResolver.Resolve(StatsPeriod.Custom, Today, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9)));

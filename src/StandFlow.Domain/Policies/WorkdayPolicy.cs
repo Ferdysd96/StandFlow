@@ -43,7 +43,8 @@ public static class WorkdayPolicy
                     : midnight - TimeSpan.FromSeconds(1);
             }
             else if (open == today && c.EndPromptShown && !c.KeepWorkingChosen && time >= s.End
-                && c.LastInputUtc is { } li && c.NowUtc - li >= IdleAfterEnd)
+                && c.LastInputUtc is { } li
+                && c.NowUtc - IdleSince(li, today, c) >= IdleAfterEnd)
             {
                 autoEnd = li;
             }
@@ -52,6 +53,10 @@ public static class WorkdayPolicy
         return new WorkdayDecision(showStart, showEnd, autoEnd);
     }
 
+    /// <remarks>
+    /// Si OpenDayDate es anterior a hoy, el llamador debe llamar antes a <see cref="Evaluate"/>
+    /// (el fin automático por medianoche ya venció); este método solo programa el próximo chequeo.
+    /// </remarks>
     public static DateTimeOffset NextCheckUtc(WorkdayContext c)
     {
         var now = c.NowUtc;
@@ -59,25 +64,30 @@ public static class WorkdayPolicy
         var today = DateOnly.FromDateTime(local.DateTime);
         var time = TimeOnly.FromDateTime(local.DateTime);
 
+        // La próxima medianoche acota la búsqueda: solo importan el inicio y el fin de hoy.
         var best = LocalToUtc(today.AddDays(1), TimeOnly.MinValue, c.Zone);
 
-        for (var i = 0; i <= 8; i++)
+        var end = LocalToUtc(today, c.Schedule.End, c.Zone);
+        if (end > now && end < best) best = end;
+        if (c.Schedule.IsWorkDay(today))
         {
-            var day = today.AddDays(i);
-            var end = LocalToUtc(day, c.Schedule.End, c.Zone);
-            if (end > now && end < best) best = end;
-            if (c.Schedule.IsWorkDay(day))
-            {
-                var start = LocalToUtc(day, c.Schedule.Start, c.Zone);
-                if (start > now && start < best) best = start;
-            }
+            var start = LocalToUtc(today, c.Schedule.Start, c.Zone);
+            if (start > now && start < best) best = start;
         }
 
         var waiting = c.OpenDayDate == today && c.EndPromptShown && !c.KeepWorkingChosen
-            && time >= c.Schedule.End && c.LastInputUtc is { } li && now - li < IdleAfterEnd;
+            && time >= c.Schedule.End && c.LastInputUtc is { } li
+            && now - IdleSince(li, today, c) < IdleAfterEnd;
         if (waiting && now + WaitPoll < best) best = now + WaitPoll;
 
         return best;
+    }
+
+    // La inactividad continua se mide desde el fin del horario: lo anterior no cuenta.
+    private static DateTimeOffset IdleSince(DateTimeOffset lastInput, DateOnly today, WorkdayContext c)
+    {
+        var workEnd = LocalToUtc(today, c.Schedule.End, c.Zone);
+        return lastInput > workEnd ? lastInput : workEnd;
     }
 
     private static DateTimeOffset LocalToUtc(DateOnly date, TimeOnly time, TimeZoneInfo zone)

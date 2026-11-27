@@ -42,6 +42,31 @@ public class WorkdayPolicyTests
             WorkdayPolicy.Evaluate(Ctx(Local(2026, 11, 30, 18, 40), Mon, Local(2026, 11, 30, 18, 5), endShown: true)).AutoEndAtUtc);
 
     [Fact]
+    public void Idle_is_measured_from_work_end_not_from_earlier_last_input()
+    {
+        var last = Local(2026, 11, 30, 17, 0);
+        Assert.Null(WorkdayPolicy.Evaluate(Ctx(Local(2026, 11, 30, 18, 10), Mon, last, endShown: true)).AutoEndAtUtc);
+        Assert.Equal(last, WorkdayPolicy.Evaluate(Ctx(Local(2026, 11, 30, 18, 31), Mon, last, endShown: true)).AutoEndAtUtc);
+    }
+
+    [Fact]
+    public void NextCheck_wait_uses_idle_since_work_end()
+    {
+        var now = Local(2026, 11, 30, 18, 10);
+        Assert.Equal(now.AddMinutes(1),
+            WorkdayPolicy.NextCheckUtc(Ctx(now, Mon, Local(2026, 11, 30, 17, 0), endShown: true)));
+    }
+
+    [Fact]
+    public void No_start_prompt_exactly_at_end_time()
+        => Assert.False(WorkdayPolicy.Evaluate(Ctx(Local(2026, 11, 30, 18, 0))).ShowStartPrompt);
+
+    [Fact]
+    public void Midnight_without_last_input_ends_at_235959()
+        => Assert.Equal(Local(2026, 11, 30, 23, 59, 59),
+            WorkdayPolicy.Evaluate(Ctx(Local(2026, 12, 1, 0, 0, 5), Mon, null)).AutoEndAtUtc);
+
+    [Fact]
     public void No_autoend_when_keep_working()
         => Assert.Null(WorkdayPolicy.Evaluate(Ctx(Local(2026, 11, 30, 18, 40), Mon, Local(2026, 11, 30, 18, 5), keep: true, endShown: true)).AutoEndAtUtc);
 
