@@ -77,6 +77,11 @@
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
 
+        <ui:SnackbarPresenter x:Name="RootSnackbar"
+                              Grid.Row="1"
+                              VerticalAlignment="Bottom"
+                              Margin="0,0,0,16" />
+
         <ui:ContentDialogHost x:Name="RootContentDialog" Grid.RowSpan="2" />
     </Grid>
 </ui:FluentWindow>

@@ -69,6 +69,7 @@ public static class AppHostBuilder
         services.AddSingleton<AppLifetime>();
         services.AddSingleton<UiDispatcher>();
         services.AddSingleton<DialogService>();
+        services.AddSingleton<Wpf.Ui.ISnackbarService, Wpf.Ui.SnackbarService>();
         services.AddSingleton<MainWindow>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<NavigationService>();

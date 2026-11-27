@@ -13,12 +13,13 @@ public partial class MainWindow
     private readonly AppLifetime _lifetime;
     private Type? _pendingPage;
 
-    public MainWindow(IServiceProvider services, SessionService session, AppLifetime lifetime)
+    public MainWindow(IServiceProvider services, SessionService session, AppLifetime lifetime, Wpf.Ui.ISnackbarService snackbar)
     {
         _session = session;
         _lifetime = lifetime;
         InitializeComponent();
         RootNavigation.SetServiceProvider(services);
+        snackbar.SetSnackbarPresenter(RootSnackbar);
         Loaded += OnLoaded;
     }
 

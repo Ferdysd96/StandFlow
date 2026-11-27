@@ -3,20 +3,154 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
       xmlns:vm="clr-namespace:StandFlow.Desktop.ViewModels"
       mc:Ignorable="d"
+      xml:lang="es-CL"
       d:DataContext="{d:DesignInstance Type=vm:HistoryViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">
-    <StackPanel Margin="24">
-        <TextBlock Text="{Binding Title}"
-                   FontSize="28"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-        <TextBlock Margin="0,8,0,0"
-                   Text="{Binding Description}"
-                   TextWrapping="Wrap"
-                   FontSize="14"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-    </StackPanel>
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Page.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,16,24,0" HorizontalAlignment="Stretch">
+            <ui:InfoBar Margin="0,0,0,8"
+                        Severity="Error"
+                        IsClosable="True"
+                        IsOpen="{Binding HasError, Mode=TwoWay}"
+                        Message="{Binding ErrorMessage}"
+                        AutomationProperties.Name="{Binding ErrorMessage}" />
+            <ui:InfoBar Margin="0,0,0,8"
+                        Severity="Success"
+                        IsClosable="True"
+                        IsOpen="{Binding HasNotice, Mode=TwoWay}"
+                        Message="{Binding NoticeMessage}"
+                        AutomationProperties.Name="{Binding NoticeMessage}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="24,8,24,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0"
+                       Text="{Binding Title}"
+                       Margin="0,0,0,16"
+                       FontSize="28"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                <TextBlock Text="{x:Static res:Strings.RangeFrom}" VerticalAlignment="Center" Margin="0,0,6,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FromDate}"
+                            Margin="0,0,12,0"
+                            AutomationProperties.AutomationId="HistoryFrom"
+                            AutomationProperties.Name="{x:Static res:Strings.RangeFrom}" />
+                <TextBlock Text="{x:Static res:Strings.RangeTo}" VerticalAlignment="Center" Margin="0,0,6,0"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding ToDate}"
+                            AutomationProperties.AutomationId="HistoryTo"
+                            AutomationProperties.Name="{x:Static res:Strings.RangeTo}" />
+                <ui:ProgressRing Width="24" Height="24"
+                                 Margin="16,0,0,0"
+                                 IsIndeterminate="True"
+                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+
+            <Grid Grid.Row="2">
+                <DataGrid x:Name="Grid"
+                          ItemsSource="{Binding Rows}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserSortColumns="True"
+                          CanUserReorderColumns="False"
+                          SelectionMode="Single"
+                          GridLinesVisibility="Horizontal"
+                          ColumnHeaderHeight="36"
+                          HeadersVisibility="Column"
+                          AutomationProperties.AutomationId="HistoryGrid"
+                          AutomationProperties.Name="{Binding Title}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColDate}"
+                                            Binding="{Binding DateText}" SortMemberPath="StartLocal" />
+                        <DataGridTemplateColumn Header="{x:Static res:Strings.HistoryColActivity}" SortMemberPath="ActivityName">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border HorizontalAlignment="Left"
+                                            Margin="2"
+                                            Padding="8,2"
+                                            CornerRadius="10"
+                                            BorderThickness="1.5"
+                                            BorderBrush="{Binding ActivityBrush}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                     Fill="{Binding ActivityBrush}" />
+                                            <TextBlock Text="{Binding ActivityName}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColStart}"
+                                            Binding="{Binding StartText}" SortMemberPath="StartLocal" MinWidth="84" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColEnd}"
+                                            Binding="{Binding EndText}" SortMemberPath="EndLocal" MinWidth="84" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColPlanned}"
+                                            Binding="{Binding PlannedText}" SortMemberPath="PlannedSeconds" MinWidth="104" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColActual}"
+                                            Binding="{Binding ActualText}" SortMemberPath="ActualSeconds" MinWidth="64" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColPaused}"
+                                            Binding="{Binding PausedText}" SortMemberPath="PausedSeconds" MinWidth="84" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColStatus}"
+                                            Binding="{Binding StatusText}" MinWidth="130" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColReason}"
+                                            Binding="{Binding ReasonText}" MinWidth="170" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.HistoryColEdited}"
+                                            Binding="{Binding EditedText}" SortMemberPath="IsEdited" MinWidth="72" />
+                        <DataGridTemplateColumn Header="{x:Static res:Strings.HistoryColActions}" CanUserSort="False" MinWidth="96">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Button Margin="0,0,6,0"
+                                                   Padding="8,4"
+                                                   Icon="{ui:SymbolIcon Edit24}"
+                                                   ToolTip="{x:Static res:Strings.HistoryEdit}"
+                                                   Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                   CommandParameter="{Binding}"
+                                                   IsEnabled="{Binding CanModify}"
+                                                   AutomationProperties.Name="{x:Static res:Strings.HistoryEdit}" />
+                                        <ui:Button Padding="8,4"
+                                                   Icon="{ui:SymbolIcon Delete24}"
+                                                   ToolTip="{x:Static res:Strings.HistoryDelete}"
+                                                   Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                   CommandParameter="{Binding}"
+                                                   IsEnabled="{Binding CanModify}"
+                                                   AutomationProperties.Name="{x:Static res:Strings.HistoryDelete}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{x:Static res:Strings.HistoryEmpty}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </Grid>
+    </Grid>
 </Page>

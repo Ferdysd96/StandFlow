@@ -17,7 +17,11 @@ public partial class RoutinesPage
 
     public RoutinesViewModel ViewModel { get; }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e) => await ViewModel.AttachAsync();
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Controls.HostFit.Apply(this, Root);
+        await ViewModel.AttachAsync();
+    }
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => ViewModel.Detach();
 }

@@ -45,6 +45,10 @@ public partial class App : System.Windows.Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Interfaz en español (Chile): formatos de fecha de los DatePicker y números.
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("es-CL");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+        System.Globalization.CultureInfo.CurrentCulture = culture;
         var options = StartupOptions.Parse(e.Args);
         var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "StandFlow.exe");
 

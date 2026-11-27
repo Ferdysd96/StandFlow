@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -40,7 +39,7 @@ public partial class DashboardPage
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        FitToHost();
+        Controls.HostFit.Apply(this, Root);
         _window = Window.GetWindow(this);
         if (_window is not null) _window.StateChanged += OnWindowStateChanged;
         ViewModel.Attach(this, IsShown());
@@ -56,20 +55,6 @@ public partial class DashboardPage
         if (_window is not null) _window.StateChanged -= OnWindowStateChanged;
         _window = null;
         ViewModel.Detach(this);
-    }
-
-    /// <summary>
-    /// El contenedor de NavigationView mide la página con alto infinito (su ScrollViewer dinámico). Se ata el alto de la
-    /// página al de ese visor para que los avisos queden fijos arriba y solo se desplace el contenido propio.
-    /// </summary>
-    private void FitToHost()
-    {
-        DependencyObject? node = VisualTreeHelper.GetParent(this);
-        while (node is not null and not ScrollViewer) node = VisualTreeHelper.GetParent(node);
-        if (node is ScrollViewer host)
-        {
-            Root.SetBinding(HeightProperty, new Binding(nameof(ScrollViewer.ViewportHeight)) { Source = host });
-        }
     }
 
     private bool IsShown() => IsVisible && _window?.WindowState != WindowState.Minimized;

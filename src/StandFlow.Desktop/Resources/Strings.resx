@@ -544,4 +544,250 @@ Detalles en:
   <data name="ErrorCommandFailed" xml:space="preserve">
     <value>No se pudo completar la acción. Revisa el registro de la aplicación e inténtalo de nuevo.</value>
   </data>
+  <data name="PeriodToday" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="PeriodYesterday" xml:space="preserve">
+    <value>Ayer</value>
+  </data>
+  <data name="PeriodThisWeek" xml:space="preserve">
+    <value>Esta semana</value>
+  </data>
+  <data name="PeriodPreviousWeek" xml:space="preserve">
+    <value>Semana anterior</value>
+  </data>
+  <data name="PeriodThisMonth" xml:space="preserve">
+    <value>Este mes</value>
+  </data>
+  <data name="PeriodPreviousMonth" xml:space="preserve">
+    <value>Mes anterior</value>
+  </data>
+  <data name="PeriodCustom" xml:space="preserve">
+    <value>Rango</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>Período</value>
+  </data>
+  <data name="RangeFrom" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="RangeTo" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="StatSitting" xml:space="preserve">
+    <value>Sentado</value>
+  </data>
+  <data name="StatStanding" xml:space="preserve">
+    <value>De pie</value>
+  </data>
+  <data name="StatMovement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="StatDailyAverage" xml:space="preserve">
+    <value>Promedio diario</value>
+  </data>
+  <data name="StatGoalsMet" xml:space="preserve">
+    <value>Objetivos completados</value>
+  </data>
+  <data name="StatGoalsMetFormat" xml:space="preserve">
+    <value>{0} de {1} días</value>
+  </data>
+  <data name="StatCompleted" xml:space="preserve">
+    <value>Sesiones completadas</value>
+  </data>
+  <data name="StatSkipped" xml:space="preserve">
+    <value>Sesiones omitidas</value>
+  </data>
+  <data name="StatCompliance" xml:space="preserve">
+    <value>Cumplimiento</value>
+  </data>
+  <data name="StatComplianceFormat" xml:space="preserve">
+    <value>{0:0}%</value>
+  </data>
+  <data name="ChartPerDay" xml:space="preserve">
+    <value>Minutos por día</value>
+  </data>
+  <data name="ChartStandingTrend" xml:space="preserve">
+    <value>Minutos de pie por día</value>
+  </data>
+  <data name="ChartGoalLine" xml:space="preserve">
+    <value>Objetivo de pie</value>
+  </data>
+  <data name="ChartMinutesAxis" xml:space="preserve">
+    <value>Minutos</value>
+  </data>
+  <data name="ChartNoData" xml:space="preserve">
+    <value>Sin actividad registrada en este período.</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="ExportCsvTitle" xml:space="preserve">
+    <value>Exportar historial a CSV</value>
+  </data>
+  <data name="ExportCsvFilter" xml:space="preserve">
+    <value>Archivo CSV (*.csv)|*.csv</value>
+  </data>
+  <data name="ExportSuccessFormat" xml:space="preserve">
+    <value>Se exportaron {0} registros a {1}.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>No se pudo exportar el archivo. Comprueba la ruta y los permisos e inténtalo de nuevo.</value>
+  </data>
+  <data name="ExportDoneTitle" xml:space="preserve">
+    <value>Exportación lista</value>
+  </data>
+  <data name="ExportErrorTitle" xml:space="preserve">
+    <value>Error al exportar</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>No se pudieron cargar los datos. Revisa el registro de la aplicación e inténtalo de nuevo.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>La fecha inicial no puede ser posterior a la final.</value>
+  </data>
+  <data name="HistoryColDate" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="HistoryColActivity" xml:space="preserve">
+    <value>Actividad</value>
+  </data>
+  <data name="HistoryColStart" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="HistoryColEnd" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="HistoryColPlanned" xml:space="preserve">
+    <value>Planificado</value>
+  </data>
+  <data name="HistoryColActual" xml:space="preserve">
+    <value>Real</value>
+  </data>
+  <data name="HistoryColPaused" xml:space="preserve">
+    <value>Pausado</value>
+  </data>
+  <data name="HistoryColStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="HistoryColReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="HistoryColEdited" xml:space="preserve">
+    <value>Editado</value>
+  </data>
+  <data name="HistoryColActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>No hay registros en el rango seleccionado.</value>
+  </data>
+  <data name="HistoryEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="HistoryDelete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="YesText" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="NoText" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="StatusInProgress" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="StatusCompleted" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="StatusEndedEarly" xml:space="preserve">
+    <value>Terminada antes</value>
+  </data>
+  <data name="StatusSkipped" xml:space="preserve">
+    <value>Omitida</value>
+  </data>
+  <data name="StatusInterrupted" xml:space="preserve">
+    <value>Interrumpida</value>
+  </data>
+  <data name="ReasonPlannedTransition" xml:space="preserve">
+    <value>Transición planificada</value>
+  </data>
+  <data name="ReasonAutoTransition" xml:space="preserve">
+    <value>Transición automática</value>
+  </data>
+  <data name="ReasonSkip" xml:space="preserve">
+    <value>Saltada</value>
+  </data>
+  <data name="ReasonManualSwitch" xml:space="preserve">
+    <value>Cambio manual</value>
+  </data>
+  <data name="ReasonReset" xml:space="preserve">
+    <value>Reinicio</value>
+  </data>
+  <data name="ReasonDayEnded" xml:space="preserve">
+    <value>Fin de jornada</value>
+  </data>
+  <data name="ReasonDayAutoEnded" xml:space="preserve">
+    <value>Fin automático</value>
+  </data>
+  <data name="ReasonRecoveredAfterCrash" xml:space="preserve">
+    <value>Recuperación</value>
+  </data>
+  <data name="EditDialogTitle" xml:space="preserve">
+    <value>Editar registro</value>
+  </data>
+  <data name="EditDialogSave" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="EditDialogCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="EditFieldType" xml:space="preserve">
+    <value>Actividad</value>
+  </data>
+  <data name="EditFieldStart" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="EditFieldEnd" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="EditFieldStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="EditFieldTimeHint" xml:space="preserve">
+    <value>HH:mm:ss</value>
+  </data>
+  <data name="EditInvalidDateTime" xml:space="preserve">
+    <value>Fecha u hora no válida. Usa el formato HH:mm:ss.</value>
+  </data>
+  <data name="EditErrorNotFound" xml:space="preserve">
+    <value>No encontrado</value>
+  </data>
+  <data name="EditErrorInProgress" xml:space="preserve">
+    <value>No se puede editar la actividad en curso</value>
+  </data>
+  <data name="EditErrorEndBeforeStart" xml:space="preserve">
+    <value>La hora de fin debe ser posterior al inicio</value>
+  </data>
+  <data name="EditErrorOverlaps" xml:space="preserve">
+    <value>Se solapa con otra actividad registrada</value>
+  </data>
+  <data name="HistoryDeleteTitle" xml:space="preserve">
+    <value>Eliminar registro</value>
+  </data>
+  <data name="HistoryDeleteMessageFormat" xml:space="preserve">
+    <value>Se eliminará el registro de {0} del {1}. Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="DeleteCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="DeletedNotice" xml:space="preserve">
+    <value>Registro eliminado.</value>
+  </data>
+  <data name="EditedNotice" xml:space="preserve">
+    <value>Registro actualizado.</value>
+  </data>
 </root>
