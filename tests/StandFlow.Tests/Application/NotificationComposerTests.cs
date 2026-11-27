@@ -33,6 +33,25 @@ public class NotificationComposerTests
     }
 
     [Fact]
+    public void Transition_title_matches_toast_title()
+    {
+        var d = Durations with { Movement = TimeSpan.FromMinutes(7) };
+        (ActivityType Current, ActivityType Next)[] pairs =
+        [
+            (ActivityType.Sitting, ActivityType.Standing),
+            (ActivityType.Standing, ActivityType.Movement),
+            (ActivityType.Movement, ActivityType.Sitting),
+        ];
+        foreach (var (current, next) in pairs)
+        {
+            Assert.Equal(Compose(NotificationKind.TransitionDue, current, next, d: d).Title,
+                NotificationComposer.TransitionTitle(next, d));
+        }
+
+        Assert.Equal("Camina o estírate durante 7 minutos", NotificationComposer.TransitionTitle(ActivityType.Movement, d));
+    }
+
+    [Fact]
     public void Auto_mode_transition_offers_only_extend()
     {
         var s = new UserSettings { TransitionMode = TransitionMode.Auto };

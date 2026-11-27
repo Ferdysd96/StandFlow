@@ -18,7 +18,8 @@ public sealed class TrayService(SessionService session, TrayViewModel viewModel,
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(30);
 
-    private readonly Dictionary<Color, System.Drawing.Icon> _icons = [];
+    // Se cachea la imagen; el Icon se crea en cada cambio porque TaskbarIcon libera el Icon anterior al reemplazarlo.
+    private readonly Dictionary<Color, ImageSource> _images = [];
     private TaskbarIcon? _icon;
     private DispatcherTimer? _timer;
     private Color? _iconColor;
@@ -72,13 +73,13 @@ public sealed class TrayService(SessionService session, TrayViewModel viewModel,
     {
         var color = ColorFor(viewModel.IconActivity);
         if (_icon is null || _iconColor == color) return;
-        if (!_icons.TryGetValue(color, out var image))
+        if (!_images.TryGetValue(color, out var image))
         {
-            image = TrayIconFactory.ToIcon(TrayIconFactory.Create(color));
-            _icons[color] = image;
+            image = TrayIconFactory.Create(color);
+            _images[color] = image;
         }
 
-        _icon.Icon = image;
+        _icon.Icon = TrayIconFactory.ToIcon(image);
         _iconColor = color;
     }
 
@@ -101,9 +102,10 @@ public sealed class TrayService(SessionService session, TrayViewModel viewModel,
         session.Changed -= OnSessionChanged;
         viewModel.PropertyChanged -= OnViewModelChanged;
         _timer?.Stop();
+        var current = _icon?.Icon;
         _icon?.Dispose();
+        current?.Dispose();
         _icon = null;
-        foreach (var image in _icons.Values) image.Dispose();
-        _icons.Clear();
+        _images.Clear();
     }
 }

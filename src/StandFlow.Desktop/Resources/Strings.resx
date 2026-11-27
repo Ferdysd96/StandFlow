@@ -391,4 +391,157 @@ Detalles en:
   <data name="ErrorOpenFolderFormat" xml:space="preserve">
     <value>No se pudo abrir la carpeta {0}.</value>
   </data>
+  <data name="DashboardIdleTitle" xml:space="preserve">
+    <value>No hay una jornada en curso</value>
+  </data>
+  <data name="DashboardIdleHint" xml:space="preserve">
+    <value>Elige con qué actividad empiezas y comienza tu jornada.</value>
+  </data>
+  <data name="DashboardInitialActivity" xml:space="preserve">
+    <value>Actividad inicial</value>
+  </data>
+  <data name="DashboardStartDay" xml:space="preserve">
+    <value>Comenzar jornada</value>
+  </data>
+  <data name="DashboardActivityLabel" xml:space="preserve">
+    <value>Actividad</value>
+  </data>
+  <data name="DashboardNextLabel" xml:space="preserve">
+    <value>Próxima</value>
+  </data>
+  <data name="DashboardNextFormat" xml:space="preserve">
+    <value>{0} ({1} min)</value>
+  </data>
+  <data name="DashboardSwitchToLabel" xml:space="preserve">
+    <value>Cambiar a</value>
+  </data>
+  <data name="DashboardSwitchToFormat" xml:space="preserve">
+    <value>Cambiar a {0}</value>
+  </data>
+  <data name="DashboardMovementDisabled" xml:space="preserve">
+    <value>El movimiento está desactivado en la rutina activa.</value>
+  </data>
+  <data name="DashboardShortcutsHint" xml:space="preserve">
+    <value>Atajos: Espacio pausa o reanuda · Ctrl+→ salta a la siguiente actividad</value>
+  </data>
+  <data name="DashboardTimerFormat" xml:space="preserve">
+    <value>{0}: {1} {2}</value>
+  </data>
+  <data name="StateRunning" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="StateAwaiting" xml:space="preserve">
+    <value>Esperando confirmación</value>
+  </data>
+  <data name="StatePausedFormat" xml:space="preserve">
+    <value>En pausa ({0})</value>
+  </data>
+  <data name="PauseReasonManual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="PauseReasonIdle" xml:space="preserve">
+    <value>por inactividad</value>
+  </data>
+  <data name="PauseReasonLock" xml:space="preserve">
+    <value>equipo bloqueado</value>
+  </data>
+  <data name="PauseReasonSuspend" xml:space="preserve">
+    <value>equipo suspendido</value>
+  </data>
+  <data name="PauseReasonAppClosed" xml:space="preserve">
+    <value>aplicación cerrada</value>
+  </data>
+  <data name="PauseReasonRecovery" xml:space="preserve">
+    <value>recuperación</value>
+  </data>
+  <data name="CaptionRemaining" xml:space="preserve">
+    <value>restante</value>
+  </data>
+  <data name="CaptionOvertime" xml:space="preserve">
+    <value>sobretiempo</value>
+  </data>
+  <data name="CaptionPaused" xml:space="preserve">
+    <value>en pausa</value>
+  </data>
+  <data name="ActionPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="ActionResume" xml:space="preserve">
+    <value>Reanudar</value>
+  </data>
+  <data name="ActionSkip" xml:space="preserve">
+    <value>Saltar</value>
+  </data>
+  <data name="ActionReset" xml:space="preserve">
+    <value>Reiniciar segmento</value>
+  </data>
+  <data name="ActionExtend5" xml:space="preserve">
+    <value>+5 min</value>
+  </data>
+  <data name="ActionConfirm" xml:space="preserve">
+    <value>Ya cambié</value>
+  </data>
+  <data name="ActionSnoozeFormat" xml:space="preserve">
+    <value>Posponer {0} min</value>
+  </data>
+  <data name="ActionEndDay" xml:space="preserve">
+    <value>Finalizar jornada</value>
+  </data>
+  <data name="ActionKeepWorking" xml:space="preserve">
+    <value>Seguir trabajando</value>
+  </data>
+  <data name="ActionDismiss" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="TodayHeader" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="DurationShortFormat" xml:space="preserve">
+    <value>{0}:{1:00}</value>
+  </data>
+  <data name="GoalHeader" xml:space="preserve">
+    <value>Objetivo de pie</value>
+  </data>
+  <data name="GoalFormat" xml:space="preserve">
+    <value>{0} / {1} min</value>
+  </data>
+  <data name="GoalNone" xml:space="preserve">
+    <value>Sin objetivo de pie configurado</value>
+  </data>
+  <data name="DistributionHeader" xml:space="preserve">
+    <value>Distribución</value>
+  </data>
+  <data name="TimelineHeader" xml:space="preserve">
+    <value>Línea temporal del día</value>
+  </data>
+  <data name="TimelinePause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="TimelineTooltipFormat" xml:space="preserve">
+    <value>{0} · {1}–{2}</value>
+  </data>
+  <data name="NoActivityToday" xml:space="preserve">
+    <value>Aún no hay actividad registrada hoy.</value>
+  </data>
+  <data name="EndDayTitle" xml:space="preserve">
+    <value>Finalizar jornada</value>
+  </data>
+  <data name="EndDayMessage" xml:space="preserve">
+    <value>Se cerrará la actividad en curso y la jornada de hoy. ¿Quieres finalizarla?</value>
+  </data>
+  <data name="EndPromptTitle" xml:space="preserve">
+    <value>¿Finalizar jornada?</value>
+  </data>
+  <data name="EndPromptMessage" xml:space="preserve">
+    <value>Ya terminó tu horario laboral. Puedes finalizar la jornada o seguir trabajando.</value>
+  </data>
+  <data name="RecoveryCrashFormat" xml:space="preserve">
+    <value>La sesión anterior se cerró inesperadamente; se guardó hasta {0}.</value>
+  </data>
+  <data name="RecoveryExitFormat" xml:space="preserve">
+    <value>La jornada anterior quedó abierta al salir de la aplicación; se cerró a las {0}.</value>
+  </data>
+  <data name="ErrorCommandFailed" xml:space="preserve">
+    <value>No se pudo completar la acción. Revisa el registro de la aplicación e inténtalo de nuevo.</value>
+  </data>
 </root>

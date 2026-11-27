@@ -106,20 +106,23 @@ public static class NotificationComposer
         ],
         SoundCue.Reminder);
 
+    /// <summary>Título del aviso de transición hacia <paramref name="next"/> (el mismo del toast y del banner del dashboard).</summary>
+    public static string TransitionTitle(ActivityType next, RoutineDurations d) => next switch
+    {
+        ActivityType.Standing => Messages.TransitionToStandingTitle,
+        ActivityType.Sitting => Messages.TransitionToSittingTitle,
+        ActivityType.Movement => Format(Messages.TransitionToMovementTitle, WholeMinutes(d.Movement)),
+        _ => throw new ArgumentOutOfRangeException(nameof(next), next, null),
+    };
+
     private static (string Title, string Body) TransitionTexts(NotificationDue due, RoutineDurations d, TimeSpan elapsed) =>
-        due.Next switch
+        (TransitionTitle(due.Next, d), due.Next switch
         {
-            ActivityType.Standing => (
-                Messages.TransitionToStandingTitle,
-                Format(Messages.TransitionToStandingBody, WholeMinutes(elapsed))),
-            ActivityType.Sitting => (
-                Messages.TransitionToSittingTitle,
-                Format(Messages.TransitionToSittingBody, ActivityName(due.Current))),
-            ActivityType.Movement => (
-                Format(Messages.TransitionToMovementTitle, WholeMinutes(d.Movement)),
-                Messages.TransitionToMovementBody),
+            ActivityType.Standing => Format(Messages.TransitionToStandingBody, WholeMinutes(elapsed)),
+            ActivityType.Sitting => Format(Messages.TransitionToSittingBody, ActivityName(due.Current)),
+            ActivityType.Movement => Messages.TransitionToMovementBody,
             _ => throw new ArgumentOutOfRangeException(nameof(due), due.Next, null),
-        };
+        });
 
     private static int WholeMinutes(TimeSpan t) => (int)Math.Round(t.TotalMinutes, MidpointRounding.AwayFromZero);
 

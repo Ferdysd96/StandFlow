@@ -109,6 +109,15 @@ public sealed class SessionService : IAsyncDisposable
     /// </summary>
     public UserSettings Settings => SettingsCopier.Copy(Volatile.Read(ref _settings));
 
+    /// <summary>Duraciones del perfil que aplica la sesión (inmutables; se reemplazan en <see cref="ApplySettingsAsync"/>).</summary>
+    public RoutineDurations Durations => Volatile.Read(ref _durations);
+
+    /// <summary>
+    /// Con una recuperación que cerró la jornada o el segmento (<see cref="RecoveryOutcome.ClosedAfterCrash"/>,
+    /// <see cref="RecoveryOutcome.ClosedDayAfterExit"/>): instante hasta el que se guardó. Null en otro caso.
+    /// </summary>
+    public DateTimeOffset? LastRecoveryAtUtc { get; private set; }
+
     /// <summary>Para pruebas: true mientras un comando o checkpoint tiene tomado el semáforo.</summary>
     internal bool IsBusy => _gate.CurrentCount == 0;
 
@@ -177,6 +186,13 @@ public sealed class SessionService : IAsyncDisposable
 
             _engine = engine;
             _lastRecovery = outcome == RecoveryOutcome.NothingToRestore ? null : outcome;
+            // Mismo instante de cierre que decide RecoveryPlanner: la salida voluntaria o el último checkpoint.
+            LastRecoveryAtUtc = outcome switch
+            {
+                RecoveryOutcome.ClosedAfterCrash => stored!.LastCheckpointUtc,
+                RecoveryOutcome.ClosedDayAfterExit => stored!.ExitedAtUtc ?? stored.LastCheckpointUtc,
+                _ => null,
+            };
             _logger.LogInformation("Sesión inicializada: recuperación {Outcome}, estado {State}.", outcome, engine.View.State);
             changed = true;
 

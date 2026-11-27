@@ -381,6 +381,7 @@ public class SessionServiceTests
         Assert.Equal(segId, svc2.Current.Engine.SegmentId);
         Assert.Equal(M(10), svc2.Current.Engine.Active);
         Assert.Equal(RecoveryOutcome.Resumed, svc2.Current.LastRecovery);
+        Assert.Null(svc2.LastRecoveryAtUtc);
 
         var seg = await h.Db.Activity.GetSegmentAsync(segId, Ct);
         var pause = Assert.Single(seg!.Pauses);
@@ -419,6 +420,7 @@ public class SessionServiceTests
         await svc2.InitializeAsync(Ct);
 
         Assert.Equal(RecoveryOutcome.ClosedAfterCrash, svc2.Current.LastRecovery);
+        Assert.Equal(T0 + M(5), svc2.LastRecoveryAtUtc);
         Assert.Equal(TimerState.Idle, svc2.Current.Engine.State);
         var seg = await h.Db.Activity.GetSegmentAsync(segId, Ct);
         Assert.Equal(EndReason.RecoveredAfterCrash, seg!.EndReason);
@@ -433,6 +435,8 @@ public class SessionServiceTests
 
         Assert.Equal(TimerState.Idle, h.Service.Current.Engine.State);
         Assert.Null(h.Service.Current.LastRecovery);
+        Assert.Null(h.Service.LastRecoveryAtUtc);
+        Assert.Equal(RoutineDurations.Moderate, h.Service.Durations);
         Assert.Equal(M(120), h.Service.Current.StandingGoal);
     }
 
