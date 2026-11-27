@@ -385,4 +385,10 @@ Detalles en:
   <data name="SettingsSaveButton" xml:space="preserve">
     <value>Guardar cambios</value>
   </data>
+  <data name="ErrorSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar. Revisa el registro de la aplicación e inténtalo de nuevo.</value>
+  </data>
+  <data name="ErrorOpenFolderFormat" xml:space="preserve">
+    <value>No se pudo abrir la carpeta {0}.</value>
+  </data>
 </root>

@@ -3,6 +3,7 @@ using System.ComponentModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 
 using StandFlow.Application;
 using StandFlow.Application.Profiles;
@@ -24,7 +25,8 @@ public sealed partial class RoutinesViewModel(
     ProfileService profiles,
     SettingsService settings,
     DialogService dialogs,
-    UiDispatcher ui) : SectionViewModel(Strings.NavRoutines, Strings.RoutinesDescription)
+    UiDispatcher ui,
+    ILogger<RoutinesViewModel> logger) : SectionViewModel(Strings.NavRoutines, Strings.RoutinesDescription)
 {
     private static readonly HashSet<string> ScheduleFields =
     [
@@ -41,6 +43,7 @@ public sealed partial class RoutinesViewModel(
     private bool _attached;
     private bool _loading;
     private int _profilesVersion;
+    private int _scheduleVersion;
     private RoutineDurations _activeDurations = RoutineDurations.Moderate;
     private string _activeName = "";
     private Guid? _editId;
@@ -98,10 +101,11 @@ public sealed partial class RoutinesViewModel(
         base.OnPropertyChanged(e);
         var name = e.PropertyName;
         if (name is null) return;
-        if (!_loading && ScheduleFields.Contains(name) && !IsScheduleDirty)
+        if (!_loading && ScheduleFields.Contains(name))
         {
-            IsScheduleDirty = true;
             HasNotice = false;
+            _scheduleVersion++;
+            if (!IsScheduleDirty) IsScheduleDirty = true;
         }
 
         if (EstimateFields.Contains(name)) RecalculateEstimate();
@@ -239,8 +243,10 @@ public sealed partial class RoutinesViewModel(
         var name = EditName;
         var sitting = ToMinutes(EditSitting);
         var standing = ToMinutes(EditStanding);
-        var movement = ToMinutes(EditMovement);
         var movementEnabled = EditMovementEnabled;
+        // Con Movimiento desactivado el campo puede estar vacío o fuera de rango: se envía un valor válido.
+        var movement = ToMinutes(EditMovement);
+        if (!movementEnabled && movement is < ProfileService.MinMinutes or > ProfileService.MaxMinutes) movement = 5;
         var id = _editId;
 
         await TryAsync(async () =>
@@ -302,6 +308,7 @@ public sealed partial class RoutinesViewModel(
     private async Task SaveScheduleAsync()
     {
         ClearFeedback();
+        var version = _scheduleVersion;
         var days = CurrentDays();
         var start = WorkStart;
         var end = WorkEnd;
@@ -321,7 +328,8 @@ public sealed partial class RoutinesViewModel(
                 s.DailyMovementGoalMinutes = movement;
                 await settings.SaveAsync(s);
             });
-            IsScheduleDirty = false;
+            // Si el usuario siguió editando durante el guardado, el formulario sigue modificado.
+            if (version == _scheduleVersion) IsScheduleDirty = false;
             NoticeMessage = Strings.ScheduleSavedMessage;
             HasNotice = true;
         });
@@ -403,6 +411,12 @@ public sealed partial class RoutinesViewModel(
         catch (ValidationException ex)
         {
             ErrorMessage = string.Join(Environment.NewLine, ex.Errors);
+            HasError = true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error en la página de Rutinas.");
+            ErrorMessage = Strings.ErrorSaveFailed;
             HasError = true;
         }
     }

@@ -6,7 +6,9 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
       xmlns:vm="clr-namespace:StandFlow.Desktop.ViewModels"
+      xmlns:ctl="clr-namespace:StandFlow.Desktop.Controls"
       mc:Ignorable="d"
+      ctl:NumberBoxLiveCommit.Enabled="True"
       d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">

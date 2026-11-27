@@ -127,6 +127,8 @@ public static class Strings
     public static string SettingsOpenData => Get(nameof(SettingsOpenData));
     public static string SettingsOpenLogs => Get(nameof(SettingsOpenLogs));
     public static string SettingsSaveButton => Get(nameof(SettingsSaveButton));
+    public static string ErrorSaveFailed => Get(nameof(ErrorSaveFailed));
+    public static string ErrorOpenFolderFormat => Get(nameof(ErrorOpenFolderFormat));
 
     public static string Format(string format, params object[] args) =>
         string.Format(CultureInfo.CurrentCulture, format, args);

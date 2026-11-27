@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 
 using StandFlow.Application;
 using StandFlow.Application.Abstractions;
@@ -27,7 +29,8 @@ public sealed partial class SettingsViewModel(
     ISoundPlayer sound,
     DialogService dialogs,
     AppPaths paths,
-    UiDispatcher ui) : SectionViewModel(Strings.NavSettings, Strings.SettingsDescription)
+    UiDispatcher ui,
+    ILogger<SettingsViewModel> logger) : SectionViewModel(Strings.NavSettings, Strings.SettingsDescription)
 {
     private static readonly HashSet<string> Fields =
     [
@@ -39,6 +42,7 @@ public sealed partial class SettingsViewModel(
     private bool _attached;
     private bool _loading;
     private bool _reverting;
+    private int _version;
 
     public IReadOnlyList<Option<AppTheme>> Themes { get; } =
     [
@@ -79,6 +83,7 @@ public sealed partial class SettingsViewModel(
     {
         base.OnPropertyChanged(e);
         if (_loading || _reverting || e.PropertyName is null || !Fields.Contains(e.PropertyName)) return;
+        _version++;
         if (!IsDirty) IsDirty = true;
         HasNotice = false;
     }
@@ -91,8 +96,17 @@ public sealed partial class SettingsViewModel(
 
     private async Task ConfirmAutoAsync(Option<TransitionMode>? previous, bool wasDirty)
     {
-        var ok = await dialogs.ConfirmAsync(
-            Strings.AutoTransitionTitle, Strings.AutoTransitionMessage, Strings.ActionActivate, Strings.ActionCancel);
+        var ok = false;
+        try
+        {
+            ok = await dialogs.ConfirmAsync(
+                Strings.AutoTransitionTitle, Strings.AutoTransitionMessage, Strings.ActionActivate, Strings.ActionCancel);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo mostrar la confirmación de transición automática.");
+        }
+
         if (ok) return;
 
         _reverting = true;
@@ -154,6 +168,7 @@ public sealed partial class SettingsViewModel(
     {
         HasError = false;
         HasNotice = false;
+        var version = _version;
         var theme = SelectedTheme?.Value ?? AppTheme.System;
         var transition = SelectedTransition?.Value ?? TransitionMode.ManualConfirm;
         var soundEnabled = SoundEnabled;
@@ -187,13 +202,20 @@ public sealed partial class SettingsViewModel(
                 s.MinimizeToTrayOnClose = tray;
                 await settings.SaveAsync(s);
             });
-            IsDirty = false;
+            // Si el usuario siguió editando durante el guardado, el formulario sigue modificado.
+            if (version == _version) IsDirty = false;
             NoticeMessage = Strings.SettingsSavedMessage;
             HasNotice = true;
         }
         catch (ValidationException ex)
         {
             ErrorMessage = string.Join(Environment.NewLine, ex.Errors);
+            HasError = true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo guardar la configuración.");
+            ErrorMessage = Strings.ErrorSaveFailed;
             HasError = true;
         }
     }
@@ -215,8 +237,20 @@ public sealed partial class SettingsViewModel(
     [RelayCommand]
     private void OpenLogsFolder() => OpenFolder(paths.LogsDirectory);
 
-    private static void OpenFolder(string path) =>
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+    private void OpenFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo abrir la carpeta {Path}.", path);
+            ErrorMessage = Strings.Format(Strings.ErrorOpenFolderFormat, path);
+            HasError = true;
+        }
+    }
 
     private static int ToInt(double? v) => v is null ? 0 : (int)Math.Round(v.Value);
 }
