@@ -42,19 +42,19 @@ public sealed partial class DashboardViewModel : SectionViewModel
     private readonly ObservableValue _standingMinutes = new(0d);
     private readonly ObservableValue _movementMinutes = new(0d);
 
-    // Última vista de la sesión y la marca monotónica en que se observó. Se escribe desde el hilo de Changed.
-    private Observation? _observation;
+    // Última vista de la sesión (la de mayor Sequence). Se escribe desde el hilo de Changed, bajo _viewLock.
+    private readonly Lock _viewLock = new();
+    private SessionSnapshotView _view = SessionSnapshotView.Empty;
 
     private DispatcherTimer? _timer;
     private object? _owner;
     private bool _visible;
     private bool _recoveryDismissed;
+    private bool _updatingRecovery;
     private int _ticks;
     private TimerState? _lastState;
     private ActivityType? _lastActivity;
     private bool _lastMovementEnabled = true;
-
-    private sealed record Observation(SessionSnapshotView View, long At);
 
     public DashboardViewModel(SessionService session, DialogService dialogs, UiDispatcher ui, IClock clock,
         ILogger<DashboardViewModel> logger) : base(Strings.NavDashboard, Strings.DashboardDescription)
@@ -80,10 +80,11 @@ public sealed partial class DashboardViewModel : SectionViewModel
             Pie(Strings.ActivityMovement, "MovementColor", _movementMinutes),
         ];
 
-        // Singleton con la misma vida que la sesión: la suscripción es permanente y solo registra la marca de
-        // observación (barato); el trabajo de UI se hace solo con la página adjunta.
+        // Singleton con la misma vida que la sesión: la suscripción es permanente y solo guarda la vista (barato);
+        // el trabajo de UI se hace solo con la página adjunta. Se suscribe antes de leer Current para no perder
+        // una publicación intermedia (Observe descarta la más vieja).
         _session.Changed += OnSessionChanged;
-        Interlocked.CompareExchange(ref _observation, ObserveInitial(_session.Current), null);
+        Observe(_session.Current);
         Refresh();
     }
 
@@ -197,30 +198,29 @@ public sealed partial class DashboardViewModel : SectionViewModel
 
     private void OnSessionChanged(object? sender, EventArgs e)
     {
-        Volatile.Write(ref _observation, new Observation(_session.Current, _clock.MonotonicTimestamp));
+        Observe(_session.Current);
         _ui.Post(() =>
         {
             if (_owner is not null) Refresh();
         });
     }
 
-    /// <summary>
-    /// Primera vista: puede haberse publicado antes de crear el ViewModel. El segmento en curso de la vista termina
-    /// en el instante de su publicación, así que la marca de observación se retrocede hasta ese instante.
-    /// </summary>
-    private Observation ObserveInitial(SessionSnapshotView view)
+    /// <summary>Guarda la vista si es más nueva que la ya vista (dos Changed pueden llegar desordenados).</summary>
+    private void Observe(SessionSnapshotView view)
     {
-        var at = _clock.MonotonicTimestamp;
-        if (Live(view) is { } live)
+        lock (_viewLock)
         {
-            var behind = _clock.UtcNow - live.EndUtc;
-            if (behind > TimeSpan.Zero) at -= behind.Ticks;
+            if (view.Sequence >= _view.Sequence) _view = view;
         }
-
-        return new Observation(view, at);
     }
 
-    private Observation Current => Volatile.Read(ref _observation)!;
+    private SessionSnapshotView View
+    {
+        get
+        {
+            lock (_viewLock) return _view;
+        }
+    }
 
     private void Refresh()
     {
@@ -229,24 +229,12 @@ public sealed partial class DashboardViewModel : SectionViewModel
         UpdateBanners();
     }
 
-    /// <summary>Tiempo monotónico desde que se observó la vista (≥ 0).</summary>
-    private TimeSpan SinceObserved(Observation o)
-    {
-        var t = _clock.Between(o.At, _clock.MonotonicTimestamp);
-        return t > TimeSpan.Zero ? t : TimeSpan.Zero;
-    }
-
-    private static bool Counting(TimerState s) => s is TimerState.Running or TimerState.AwaitingConfirmation;
-
     private void UpdateClock()
     {
-        var o = Current;
-        var e = o.View.Engine;
+        var v = View;
+        var e = v.Engine;
+        var live = LiveExtrapolator.Extrapolate(v, _clock);
         var durations = _session.Durations;
-        var delta = Counting(e.State) ? SinceObserved(o) : TimeSpan.Zero;
-        var active = e.Active + delta;
-        var remaining = e.Planned > active ? e.Planned - active : TimeSpan.Zero;
-        var overtime = active > e.Planned ? active - e.Planned : TimeSpan.Zero;
 
         IsIdle = e.State == TimerState.Idle;
         IsRunning = e.State == TimerState.Running;
@@ -269,15 +257,17 @@ public sealed partial class DashboardViewModel : SectionViewModel
             ? NotificationComposer.TransitionTitle(n, durations)
             : "";
 
-        RemainingText = overtime > TimeSpan.Zero ? "+" + Clock(overtime, ceiling: false) : Clock(remaining, ceiling: true);
+        RemainingText = live.Overtime > TimeSpan.Zero
+            ? "+" + Clock(live.Overtime, ceiling: false)
+            : Clock(live.Remaining, ceiling: true);
         TimerCaption = e.State switch
         {
             TimerState.Paused => Strings.CaptionPaused,
-            _ when overtime > TimeSpan.Zero => Strings.CaptionOvertime,
+            _ when live.Overtime > TimeSpan.Zero => Strings.CaptionOvertime,
             _ => Strings.CaptionRemaining,
         };
         TimerAutomationName = IsIdle ? "" : Strings.Format(Strings.DashboardTimerFormat, CurrentActivityText, RemainingText, TimerCaption);
-        Progress = e.Planned > TimeSpan.Zero ? Math.Clamp(active / e.Planned, 0, 1) : 0;
+        Progress = live.Progress;
         ActivityBrush = BrushFor(e.State == TimerState.Paused ? null : e.Current);
 
         var movementEnabled = durations.MovementEnabled;
@@ -295,49 +285,34 @@ public sealed partial class DashboardViewModel : SectionViewModel
 
     private void UpdateToday()
     {
-        var o = Current;
-        var v = o.View;
-        var e = v.Engine;
-        var elapsed = e.State == TimerState.Idle ? TimeSpan.Zero : SinceObserved(o);
-        var delta = Counting(e.State) ? elapsed : TimeSpan.Zero;
+        var v = View;
+        var live = LiveExtrapolator.Extrapolate(v, _clock);
 
-        var sitting = v.TodaySitting + (e.Current == ActivityType.Sitting ? delta : TimeSpan.Zero);
-        var standing = v.TodayStanding + (e.Current == ActivityType.Standing ? delta : TimeSpan.Zero);
-        var movement = v.TodayMovement + (e.Current == ActivityType.Movement ? delta : TimeSpan.Zero);
-
-        TodaySittingText = HoursMinutes(sitting);
-        TodayStandingText = HoursMinutes(standing);
-        TodayMovementText = HoursMinutes(movement);
+        TodaySittingText = HoursMinutes(live.TodaySitting);
+        TodayStandingText = HoursMinutes(live.TodayStanding);
+        TodayMovementText = HoursMinutes(live.TodayMovement);
 
         HasGoal = v.StandingGoal > TimeSpan.Zero;
         GoalText = HasGoal
-            ? Strings.Format(Strings.GoalFormat, (int)standing.TotalMinutes, WholeMinutes(v.StandingGoal))
+            ? Strings.Format(Strings.GoalFormat, (int)live.TodayStanding.TotalMinutes, WholeMinutes(v.StandingGoal))
             : Strings.GoalNone;
-        GoalProgress = HasGoal ? Math.Clamp(standing / v.StandingGoal, 0, 1) : 0;
+        GoalProgress = live.GoalProgress;
 
         // Valores redondeados al minuto: la dona solo se anima cuando cambia algo visible.
-        SetIfChanged(_sittingMinutes, Math.Floor(sitting.TotalMinutes));
-        SetIfChanged(_standingMinutes, Math.Floor(standing.TotalMinutes));
-        SetIfChanged(_movementMinutes, Math.Floor(movement.TotalMinutes));
-        HasActivityToday = sitting + standing + movement >= TimeSpan.FromMinutes(1);
+        SetIfChanged(_sittingMinutes, Math.Floor(live.TodaySitting.TotalMinutes));
+        SetIfChanged(_standingMinutes, Math.Floor(live.TodayStanding.TotalMinutes));
+        SetIfChanged(_movementMinutes, Math.Floor(live.TodayMovement.TotalMinutes));
+        HasActivityToday = live.TodaySitting + live.TodayStanding + live.TodayMovement >= TimeSpan.FromMinutes(1);
 
-        UpdateTimeline(v, elapsed);
+        UpdateTimeline(live.TodaySegments);
     }
 
-    private void UpdateTimeline(SessionSnapshotView v, TimeSpan elapsed)
+    private void UpdateTimeline(IReadOnlyList<SegmentRecord> segments)
     {
         var now = _clock.UtcNow;
         var zone = _clock.LocalZone;
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var settings = _session.Settings;
-
-        var segments = v.TodaySegments;
-        if (elapsed > TimeSpan.Zero && v.Engine.SegmentId is { } liveId)
-        {
-            segments = segments
-                .Select(s => s.Id == liveId ? Extend(s, elapsed, v.Engine.State == TimerState.Paused) : s)
-                .ToList();
-        }
 
         var midnight = LocalToUtc(today, TimeOnly.MinValue, zone);
         var start = LocalToUtc(today, settings.WorkStart, zone);
@@ -358,27 +333,26 @@ public sealed partial class DashboardViewModel : SectionViewModel
         TimelineEndText = TimelineEnd.ToString("HH:mm", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Alarga el segmento en curso hasta ahora; en pausa también su pausa abierta (la que termina con él).</summary>
-    private static SegmentRecord Extend(SegmentRecord s, TimeSpan elapsed, bool paused)
-    {
-        var end = s.EndUtc + elapsed;
-        // El fin de la pausa abierta y el del segmento se derivan por caminos distintos: se tolera un segundo.
-        var openFrom = s.EndUtc - TimeSpan.FromSeconds(1);
-        var pauses = paused
-            ? s.Pauses.Select(p => p.EndUtc >= openFrom ? p with { EndUtc = end } : p).ToList()
-            : s.Pauses;
-        return s with { EndUtc = end, Pauses = pauses };
-    }
-
     private void UpdateBanners()
     {
-        var v = Current.View;
+        var v = View;
         EndPromptVisible = v.EndPromptActive;
         SnoozeText = Strings.Format(Strings.ActionSnoozeFormat, _session.Settings.SnoozeMinutes);
 
         var message = _recoveryDismissed ? null : RecoveryText(v.LastRecovery, _session.LastRecoveryAtUtc);
-        HasRecovery = message is not null;
-        RecoveryMessage = message ?? "";
+        _updatingRecovery = true;
+        try
+        {
+            RecoveryMessage = message ?? "";
+            HasRecovery = message is not null;
+        }
+        finally { _updatingRecovery = false; }
+    }
+
+    // El usuario cierra el InfoBar de recuperación con su botón (IsOpen TwoWay): no vuelve a mostrarse.
+    partial void OnHasRecoveryChanged(bool value)
+    {
+        if (!value && !_updatingRecovery) _recoveryDismissed = true;
     }
 
     private string? RecoveryText(RecoveryOutcome? outcome, DateTimeOffset? atUtc)
@@ -422,7 +396,7 @@ public sealed partial class DashboardViewModel : SectionViewModel
     private bool CanEndDay() => HasDay;
 
     private bool CanSwitchTo(ActivityType t) =>
-        HasDay && Current.View.Engine.Current != t && (t != ActivityType.Movement || MovementEnabled);
+        HasDay && View.Engine.Current != t && (t != ActivityType.Movement || MovementEnabled);
 
     private void NotifyCommands()
     {
@@ -503,20 +477,6 @@ public sealed partial class DashboardViewModel : SectionViewModel
     [RelayCommand(CanExecute = nameof(CanEndDay))]
     private Task KeepWorkingAsync() => RunAsync(_session.KeepWorkingAsync, "seguir trabajando");
 
-    // El InfoBar de recuperación se cierra con su propio botón (IsOpen TwoWay): equivale a DismissRecovery.
-    partial void OnHasRecoveryChanged(bool value)
-    {
-        if (!value) _recoveryDismissed = true;
-    }
-
-    [RelayCommand]
-    private void DismissRecovery()
-    {
-        _recoveryDismissed = true;
-        HasRecovery = false;
-        RecoveryMessage = "";
-    }
-
     private async Task RunAsync(Func<Task> command, string name)
     {
         HasError = false;
@@ -538,9 +498,6 @@ public sealed partial class DashboardViewModel : SectionViewModel
     }
 
     // ---- Utilidades ----
-
-    private static SegmentRecord? Live(SessionSnapshotView view) =>
-        view.Engine.SegmentId is { } id ? view.TodaySegments.FirstOrDefault(s => s.Id == id) : null;
 
     private static void SetIfChanged(ObservableValue target, double value)
     {

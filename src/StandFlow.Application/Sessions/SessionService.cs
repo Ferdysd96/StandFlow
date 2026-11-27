@@ -71,6 +71,9 @@ public sealed class SessionService : IAsyncDisposable
 
     private SessionSnapshotView _current = SessionSnapshotView.Empty;
 
+    // Número de la última publicación (bajo _publishLock).
+    private long _sequence;
+
     // Se completa al terminar InitializeAsync (con éxito o con error) o al liberar el servicio: las acciones de
     // toast que llegan antes (activación en arranque en frío) esperan a que el motor exista.
     private readonly TaskCompletionSource _initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -611,6 +614,9 @@ public sealed class SessionService : IAsyncDisposable
     /// <returns>True si se marcó el aviso de objetivo (la fecha debe guardarse en la instantánea).</returns>
     private async Task<bool> RecomputeAsync(TimerEngine engine, EngineSnapshot snap, CancellationToken ct)
     {
+        // Vista del motor, marca monotónica y "ahora" se toman juntos: la UI extrapola desde la marca.
+        var view = engine.View;
+        var computedAt = _clock.MonotonicTimestamp;
         var now = _clock.UtcNow;
         var zone = _clock.LocalZone;
         var today = RecoveryPlanner.LocalDate(now, zone);
@@ -641,8 +647,8 @@ public sealed class SessionService : IAsyncDisposable
 
         lock (_publishLock)
         {
-            PublishLocked(new SessionSnapshotView(engine.View, day.Sitting, day.Standing, day.Movement, goal,
-                records, false, _lastRecovery));
+            PublishLocked(new SessionSnapshotView(view, day.Sitting, day.Standing, day.Movement, goal,
+                records, false, _lastRecovery, computedAt));
         }
 
         return goalMarked;
@@ -652,7 +658,7 @@ public sealed class SessionService : IAsyncDisposable
     private void PublishLocked(SessionSnapshotView view)
     {
         var active = _endPromptShown && !_keepWorkingChosen && view.Engine.State != TimerState.Idle;
-        Volatile.Write(ref _current, view with { EndPromptActive = active });
+        Volatile.Write(ref _current, view with { EndPromptActive = active, Sequence = ++_sequence });
     }
 
     private void ResetDayFlags()

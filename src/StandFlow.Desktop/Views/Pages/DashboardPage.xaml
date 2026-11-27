@@ -14,10 +14,6 @@
       d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">
-    <Page.InputBindings>
-        <KeyBinding Key="Space" Command="{Binding TogglePauseCommand}" />
-        <KeyBinding Key="Right" Modifiers="Control" Command="{Binding SkipCommand}" />
-    </Page.InputBindings>
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />

@@ -8,6 +8,11 @@ namespace StandFlow.Application.Sessions;
 /// <param name="TodaySegments">Segmentos que tocan el día local de hoy; el en curso con fin = ahora.</param>
 /// <param name="EndPromptActive">Se mostró "¿Finalizar jornada?" y el usuario no eligió seguir trabajando.</param>
 /// <param name="LastRecovery">Resultado de la recuperación al iniciar (null si no había nada que restaurar).</param>
+/// <param name="ComputedAtTimestamp">
+/// Marca monotónica (<see cref="Domain.Time.IClock.MonotonicTimestamp"/>) del instante en que se calcularon
+/// <see cref="Engine"/> y los totales: la UI extrapola desde aquí (<see cref="LiveExtrapolator"/>).
+/// </param>
+/// <param name="Sequence">Número de publicación, creciente: permite descartar una vista más vieja que la ya vista.</param>
 public sealed record SessionSnapshotView(
     EngineView Engine,
     TimeSpan TodaySitting,
@@ -16,7 +21,9 @@ public sealed record SessionSnapshotView(
     TimeSpan StandingGoal,
     IReadOnlyList<SegmentRecord> TodaySegments,
     bool EndPromptActive,
-    RecoveryOutcome? LastRecovery)
+    RecoveryOutcome? LastRecovery,
+    long ComputedAtTimestamp = 0,
+    long Sequence = 0)
 {
     public static SessionSnapshotView Empty { get; } = new(
         EngineView.Idle, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, [], false, null);

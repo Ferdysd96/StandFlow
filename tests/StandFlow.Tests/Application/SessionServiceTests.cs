@@ -428,6 +428,30 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Current_carries_monotonic_stamp_and_increasing_sequence()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var first = svc.Current;
+        Assert.Equal(h.Clock.MonotonicTimestamp, first.ComputedAtTimestamp);
+
+        h.Clock.Advance(M(2));
+        await svc.PauseAsync();
+        var second = svc.Current;
+
+        Assert.Equal(h.Clock.MonotonicTimestamp, second.ComputedAtTimestamp);
+        Assert.True(second.Sequence > first.Sequence);
+        Assert.Equal(M(2), second.Engine.Active);
+
+        // Republicar solo la bandera de fin de jornada no re-sella la vista (el activo sigue siendo el de entonces).
+        h.Clock.Advance(M(1));
+        svc.EndPromptShown = true;
+        var third = svc.Current;
+        Assert.True(third.Sequence > second.Sequence);
+        Assert.Equal(second.ComputedAtTimestamp, third.ComputedAtTimestamp);
+    }
+
+    [Fact]
     public async Task Initialize_without_snapshot_is_idle()
     {
         await using var h = await Harness.CreateAsync();
