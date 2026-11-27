@@ -71,6 +71,10 @@ public sealed class SessionService : IAsyncDisposable
 
     private SessionSnapshotView _current = SessionSnapshotView.Empty;
 
+    // Se completa al terminar InitializeAsync (con éxito o con error) o al liberar el servicio: las acciones de
+    // toast que llegan antes (activación en arranque en frío) esperan a que el motor exista.
+    private readonly TaskCompletionSource _initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     public SessionService(
         IClock clock,
         ISettingsRepository settings,
@@ -192,6 +196,7 @@ public sealed class SessionService : IAsyncDisposable
         {
             _gate.Release();
             AfterRelease(changed);
+            _initialized.TrySetResult();
         }
     }
 
@@ -354,6 +359,7 @@ public sealed class SessionService : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _notifications.Activated -= OnActivated;
+        _initialized.TrySetResult();
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -724,6 +730,7 @@ public sealed class SessionService : IAsyncDisposable
     {
         try
         {
+            await _initialized.Task.ConfigureAwait(false);
             await HandleActivationAsync(a).ConfigureAwait(false);
         }
         catch (Exception ex)

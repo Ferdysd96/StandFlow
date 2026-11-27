@@ -303,6 +303,23 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Activation_before_initialize_is_applied_after_it()
+    {
+        await using var h = await Harness.CreateAsync();
+
+        // Arranque en frío: el toast "Comenzar" llega antes de que termine InitializeAsync.
+        h.Notifications.Activate(new NotificationActivation(NotificationAction.StartDay, null));
+        await h.Service.InitializeAsync(Ct);
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (h.Service.Current.Engine.State == TimerState.Idle && DateTime.UtcNow < deadline)
+            await Task.Delay(10, Ct);
+
+        Assert.Equal(TimerState.Running, h.Service.Current.Engine.State);
+        Assert.Equal(ActivityType.Sitting, h.Service.Current.Engine.Current);
+    }
+
+    [Fact]
     public async Task CheckpointAsync_before_initialize_does_nothing()
     {
         await using var h = await Harness.CreateAsync();

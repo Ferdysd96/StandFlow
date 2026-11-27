@@ -1,5 +1,5 @@
 using System.IO;
-﻿using System.Windows;
+using System.Windows;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,12 +63,26 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var paths = AppPaths.Resolve(AppContext.BaseDirectory,
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-        _rootLogger = AppHostBuilder.CreateLogger(paths);
-        _log = _rootLogger.ForContext("SourceContext", "StandFlow.App");
-        var errors = new GlobalExceptionHandler(_rootLogger.ForContext<GlobalExceptionHandler>(), paths.LogsDirectory);
-        errors.Register(this);
+        AppPaths paths;
+        GlobalExceptionHandler errors;
+        try
+        {
+            paths = AppPaths.Resolve(AppContext.BaseDirectory,
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            _rootLogger = AppHostBuilder.CreateLogger(paths);
+            _log = _rootLogger.ForContext("SourceContext", "StandFlow.App");
+            errors = new GlobalExceptionHandler(_rootLogger.ForContext<GlobalExceptionHandler>(), paths.LogsDirectory);
+            errors.Register(this);
+        }
+        catch (Exception ex)
+        {
+            // Sin logger todavía: solo queda avisar.
+            MessageBox.Show(Strings.Format(Strings.ErrorStartupMessage, ex.Message), Strings.AppName,
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
         _log.Information("StandFlow {Version} iniciando (portable: {Portable}, minimizado: {Minimized}).",
             typeof(App).Assembly.GetName().Version, paths.IsPortable, options.Minimized);
 
@@ -77,13 +91,13 @@ public partial class App : System.Windows.Application
         {
             _host = AppHostBuilder.Build(paths, exePath, _rootLogger);
             services = _host.Services;
-            await InitializeDatabaseAsync(services, paths);
 
-            // Resolución anticipada: una activación de toast en arranque en frío debe encontrar el suscriptor.
-            var notifications = services.GetRequiredService<INotificationService>();
-            notifications.Activated += OnNotificationActivated;
-
+            // Resolución anticipada (arranque en frío por un toast): SessionService se suscribe a las activaciones
+            // al construirse y las retiene hasta terminar InitializeAsync; la UI atiende solo "abrir".
             _session = services.GetRequiredService<SessionService>();
+            services.GetRequiredService<INotificationService>().Activated += OnNotificationActivated;
+
+            await InitializeDatabaseAsync(services, paths);
             var session = _session;
             await Task.Run(() => session.InitializeAsync());
             errors.AttachSession(session);
@@ -107,7 +121,7 @@ public partial class App : System.Windows.Application
             _log.Fatal(ex, "No se pudo iniciar la interfaz.");
             MessageBox.Show(Strings.Format(Strings.ErrorFatalMessage, paths.LogsDirectory), Strings.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Error);
-            await ExitAsync();
+            await ExitAsync(exitCode: 1);
         }
     }
 
@@ -137,7 +151,7 @@ public partial class App : System.Windows.Application
         _ = services.GetRequiredService<ISystemEventsSource>();
 
         _lifetime = services.GetRequiredService<AppLifetime>();
-        _lifetime.SetExitHandler(ExitAsync);
+        _lifetime.SetExitHandler(() => ExitAsync());
         _window = services.GetRequiredService<MainWindow>();
         _navigation = services.GetRequiredService<NavigationService>();
 
@@ -177,9 +191,9 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>"Salir" (§6): guarda la sesión, libera monitores, host y bandeja, y termina. Idempotente.</summary>
-    private Task ExitAsync() => _exitTask ??= ExitCoreAsync();
+    private Task ExitAsync(int exitCode = 0) => _exitTask ??= ExitCoreAsync(exitCode);
 
-    private async Task ExitCoreAsync()
+    private async Task ExitCoreAsync(int exitCode)
     {
         _lifetime?.MarkExiting();
         _log?.Information("Saliendo de StandFlow.");
@@ -210,7 +224,7 @@ public partial class App : System.Windows.Application
 
         DisposeQuietly(() => _tray);
         await DisposeHostAsync();
-        Shutdown(0);
+        Shutdown(exitCode);
     }
 
     private void DisposeQuietly(Func<IDisposable?> get)

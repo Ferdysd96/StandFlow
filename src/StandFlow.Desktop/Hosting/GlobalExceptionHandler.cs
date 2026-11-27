@@ -22,6 +22,7 @@ public sealed class GlobalExceptionHandler
     private SessionService? _session;
     private Dispatcher? _dispatcher;
     private int _dialogOpen;
+    private int _fatalShown;
 
     public GlobalExceptionHandler(ILogger log, string logsDirectory)
     {
@@ -46,7 +47,8 @@ public sealed class GlobalExceptionHandler
         _log.Error(e.Exception, "Excepción no controlada en el hilo de UI.");
         Checkpoint();
         e.Handled = !fatal;
-        ShowDialog(fatal ? Strings.ErrorFatalMessage : Strings.ErrorUnexpectedMessage);
+        if (fatal) ShowFatalDialog();
+        else ShowDialog(Strings.ErrorUnexpectedMessage);
     }
 
     private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
@@ -54,7 +56,7 @@ public sealed class GlobalExceptionHandler
         _log.Fatal(e.ExceptionObject as Exception, "Excepción no controlada (termina: {Terminating}).", e.IsTerminating);
         Checkpoint();
         // El sink de archivo no usa búfer: lo registrado ya está en disco.
-        if (e.IsTerminating) ShowDialog(Strings.ErrorFatalMessage);
+        if (e.IsTerminating) ShowFatalDialog();
     }
 
     private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
@@ -79,6 +81,13 @@ public sealed class GlobalExceptionHandler
         {
             _log.Error(ex, "No se pudo guardar el checkpoint tras la excepción.");
         }
+    }
+
+    /// <summary>El aviso de cierre se muestra una sola vez (OOM en UI seguido del AppDomain que termina).</summary>
+    private void ShowFatalDialog()
+    {
+        if (Interlocked.Exchange(ref _fatalShown, 1) == 1) return;
+        ShowDialog(Strings.ErrorFatalMessage);
     }
 
     /// <summary>Un único diálogo a la vez: una ráfaga de errores no apila ventanas.</summary>

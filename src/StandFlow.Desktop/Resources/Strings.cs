@@ -34,6 +34,7 @@ public static class Strings
     public static string ErrorDatabaseMessage => Get(nameof(ErrorDatabaseMessage));
     public static string ErrorUnexpectedMessage => Get(nameof(ErrorUnexpectedMessage));
     public static string ErrorFatalMessage => Get(nameof(ErrorFatalMessage));
+    public static string ErrorStartupMessage => Get(nameof(ErrorStartupMessage));
 
     public static string Format(string format, params object[] args) =>
         string.Format(CultureInfo.CurrentCulture, format, args);

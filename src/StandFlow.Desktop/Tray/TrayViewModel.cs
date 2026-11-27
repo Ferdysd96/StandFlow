@@ -144,7 +144,7 @@ public sealed partial class TrayViewModel : ObservableObject
     {
         try
         {
-            await command();
+            await Background.RunAsync(command);
         }
         catch (Exception ex)
         {

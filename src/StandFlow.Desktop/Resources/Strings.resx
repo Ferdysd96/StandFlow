@@ -103,4 +103,10 @@ Detalles en:
 {0}</value>
     <comment>{0} = carpeta de logs</comment>
   </data>
+  <data name="ErrorStartupMessage" xml:space="preserve">
+    <value>No se pudo iniciar StandFlow.
+
+{0}</value>
+    <comment>{0} = mensaje de la excepción</comment>
+  </data>
 </root>
