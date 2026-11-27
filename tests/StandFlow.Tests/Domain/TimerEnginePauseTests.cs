@@ -112,6 +112,73 @@ public class TimerEnginePauseTests
     }
 
     [Fact]
+    public void Idle_retroactive_never_reaches_before_last_resume()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        var lockStart = _clock.UtcNow;
+        e.Pause(PauseReason.Lock);
+        _clock.Advance(M(30));
+        e.Resume(PauseReason.Lock);
+        _clock.Advance(M(1));
+
+        e.Pause(PauseReason.Idle, lockStart);
+        Assert.Equal(M(10), e.View.Active);
+
+        _clock.Advance(M(2));
+        var idle = Assert.Single(e.Resume(PauseReason.Idle).OfType<PauseClosed>()).Pause;
+        Assert.Equal(T0 + M(40), idle.StartUtc);
+        Assert.Equal(M(3), idle.EndUtc - idle.StartUtc);
+
+        var closed = Assert.Single(e.SwitchTo(ActivityType.Standing).OfType<SegmentClosed>()).Segment;
+        Assert.Equal(600, closed.ActualSeconds);
+        Assert.Equal(33 * 60, closed.PausedSeconds);
+        Assert.Equal(T0 + M(43), closed.EndUtc);
+    }
+
+    [Fact]
+    public void Undetected_sleep_before_confirm_is_recorded_as_suspend()
+    {
+        var e = Started();
+        _clock.Advance(M(60));
+        e.Tick();
+        _clock.Sleep(TimeSpan.FromHours(2), monotonicIncludesSleep: false);
+
+        var fx = e.Confirm();
+        var pause = Assert.Single(fx.OfType<PauseClosed>()).Pause;
+        Assert.Equal(PauseReason.Suspend, pause.Reason);
+        Assert.Equal(TimeSpan.FromHours(2), pause.EndUtc - pause.StartUtc);
+        var closed = Assert.Single(fx.OfType<SegmentClosed>()).Segment;
+        Assert.Equal(3600, closed.ActualSeconds);
+        Assert.Equal(7200, closed.PausedSeconds);
+        Assert.Equal(T0 + M(60) + TimeSpan.FromHours(2), closed.EndUtc);
+        Assert.Equal(closed.EndUtc, Assert.Single(fx.OfType<SegmentStarted>()).Segment.StartUtc);
+    }
+
+    [Fact]
+    public void Undetected_sleep_before_idle_pause_is_suspend_not_idle()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Tick();
+        var lastInput = _clock.UtcNow;
+        _clock.Sleep(TimeSpan.FromHours(2), monotonicIncludesSleep: false);
+
+        var fx = e.Pause(PauseReason.Idle, lastInput);
+        var suspend = Assert.Single(fx.OfType<PauseClosed>()).Pause;
+        Assert.Equal(PauseReason.Suspend, suspend.Reason);
+        Assert.Equal(TimeSpan.FromHours(2), suspend.EndUtc - suspend.StartUtc);
+        Assert.Equal(M(10), e.View.Active);
+        Assert.Equal(PauseReason.Idle, e.View.PauseReason);
+
+        _clock.Advance(M(1));
+        var idle = Assert.Single(e.Resume(PauseReason.Idle).OfType<PauseClosed>()).Pause;
+        Assert.Equal(suspend.EndUtc, idle.StartUtc);
+        Assert.Equal(M(1), idle.EndUtc - idle.StartUtc);
+        Assert.Equal(M(10), e.View.Active);
+    }
+
+    [Fact]
     public void Movement_ignores_idle_and_lock_but_not_suspend()
     {
         var e = Started();
@@ -461,8 +528,9 @@ public class TimerEnginePauseTests
     public void Retroactive_idle_in_awaiting_below_planned_resumes_running_then_silently_awaits()
     {
         var e = Started();
-        _clock.Advance(M(61));
+        _clock.Advance(M(60));
         e.Tick();
+        _clock.Advance(M(1));
 
         e.Pause(PauseReason.Idle, _clock.UtcNow - M(5));
         Assert.Equal(M(56), e.View.Active);

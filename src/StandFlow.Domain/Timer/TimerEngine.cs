@@ -96,7 +96,7 @@ public sealed class TimerEngine
         if (_state != TimerState.AwaitingConfirmation) return [];
 
         var before = _state;
-        var fx = new List<EngineEffect>();
+        var fx = BeginCommand();
         CloseAndOpen(EndReason.PlannedTransition, NextType, fx);
         return Done(fx, before);
     }
@@ -105,16 +105,18 @@ public sealed class TimerEngine
     {
         if (_state != TimerState.AwaitingConfirmation || _segment is null || duration <= TimeSpan.Zero) return [];
 
+        var fx = BeginCommand();
         // Anclado al monotónico: un salto del reloj de pared no adelanta ni atrasa el recordatorio.
         _segment.Snooze = new MonoDeadline(_clock.MonotonicTimestamp, duration);
-        return Done([], _state, forceStateChanged: true);
+        return Done(fx, _state, forceStateChanged: true);
     }
 
     public IReadOnlyList<EngineEffect> Extend(TimeSpan amount)
     {
-        if (_segment is null || amount <= TimeSpan.Zero) return [];
+        if (_segment is null || amount <= TimeSpan.Zero || !IsCounting) return [];
 
         var before = _state;
+        var fx = BeginCommand();
         switch (_state)
         {
             case TimerState.Running:
@@ -131,7 +133,7 @@ public sealed class TimerEngine
                 return [];
         }
 
-        return Done([], before, forceStateChanged: true);
+        return Done(fx, before, forceStateChanged: true);
     }
 
     public IReadOnlyList<EngineEffect> Skip()
@@ -139,7 +141,7 @@ public sealed class TimerEngine
         if (_state == TimerState.Idle || _segment is null) return [];
 
         var before = _state;
-        var fx = new List<EngineEffect>();
+        var fx = BeginCommand();
         CloseAndOpen(EndReason.Skip, NextType, fx);
         return Done(fx, before);
     }
@@ -149,7 +151,7 @@ public sealed class TimerEngine
         if (_state == TimerState.Idle || _segment is null || _segment.Type == type) return [];
 
         var before = _state;
-        var fx = new List<EngineEffect>();
+        var fx = BeginCommand();
         CloseAndOpen(EndReason.ManualSwitch, type, fx);
         return Done(fx, before);
     }
@@ -159,7 +161,7 @@ public sealed class TimerEngine
         if (_state is not (TimerState.Running or TimerState.Paused) || _segment is null) return [];
 
         var before = _state;
-        var fx = new List<EngineEffect>();
+        var fx = BeginCommand();
         CloseAndOpen(EndReason.Reset, _segment.Type, fx);
         return Done(fx, before);
     }
@@ -169,7 +171,7 @@ public sealed class TimerEngine
         if (_state == TimerState.Idle || _day is null) return [];
 
         var before = _state;
-        var fx = new List<EngineEffect>();
+        var fx = BeginCommand();
         ClosePauseIfOpen(fx);
         var endUtc = CloseSegment(EndReason.DayEnded, Active, fx);
         _day.EndedUtc = endUtc;
@@ -185,7 +187,8 @@ public sealed class TimerEngine
     /// Abre una pausa (solo en Running o AwaitingConfirmation). Idle y Lock se ignoran durante Movement o
     /// si su opción está desactivada. <paramref name="startedAtUtc"/> solo se usa con
     /// <see cref="PauseReason.Idle"/>: la pausa se fecha desde el último input y ese tramo se descuenta
-    /// del tiempo activo (acotado a [0, Activo]). Estando ya en pausa solo tiene efecto una pausa
+    /// del tiempo activo, acotado al activo acumulado desde la última reanudación: nunca borra trabajo
+    /// registrado antes de una pausa previa ni se superpone a ella. Estando ya en pausa solo tiene efecto una pausa
     /// <see cref="PauseReason.Manual"/> sobre una automática: la automática se cierra y se abre una Manual
     /// en ese instante, para que la reanudación automática ya no pueda quitarla.
     /// </summary>
@@ -210,15 +213,20 @@ public sealed class TimerEngine
         if (reason == PauseReason.Idle && !_settings.IdleAutoPause) return [];
         if (reason == PauseReason.Lock && !_settings.PauseOnLock) return [];
 
+        var pauseFx = BeginCommand();
         var active = Active;
         var retro = TimeSpan.Zero;
         if (reason == PauseReason.Idle && startedAtUtc is { } since)
-            retro = Clamp(_clock.UtcNow - since, TimeSpan.Zero, active);
+        {
+            // Solo el activo acumulado desde la última reanudación (o pausa detectada) puede descontarse.
+            var sinceResume = Clamp(_clock.Between(seg.MonoAtResume, _clock.MonotonicTimestamp), TimeSpan.Zero, active);
+            retro = Clamp(_clock.UtcNow - since, TimeSpan.Zero, sinceResume);
+        }
 
         seg.ActiveAtResume = active - retro;
         OpenPause(seg, reason, _state, retro);
         _state = TimerState.Paused;
-        return Done([], before);
+        return Done(pauseFx, before);
     }
 
     /// <summary>
@@ -268,7 +276,7 @@ public sealed class TimerEngine
 
         var before = _state;
         var fx = new List<EngineEffect>();
-        if (IsCounting) DetectUnreportedSleep(fx);
+        if (IsCounting) DetectUnreportedSleep(fx, applyMonotonicRule: true);
 
         switch (_state)
         {
@@ -347,15 +355,19 @@ public sealed class TimerEngine
     /// desde la última observación es una pausa <c>Suspend</c> y el activo queda en el valor observado.
     /// (b) Si no, pero la pared avanzó más de <see cref="WallGapTolerance"/> por encima del monotónico, esa
     /// diferencia es una pausa <c>Suspend</c> (el activo no cambia). <see cref="NotifyClockChanged"/>
-    /// re-ancla la pared y anula (b) para ese intervalo.
+    /// re-ancla la pared y anula (b) para ese intervalo. Toda pausa detectada es un punto de reanudación
+    /// (un descuento retroactivo posterior no puede alcanzar el tramo anterior).
+    /// <para>Los comandos aplican solo (b) antes de actuar (<see cref="BeginCommand"/>): (a) es una
+    /// inferencia que depende de que el Tick llegue a cada vencimiento, y un comando puede llegar
+    /// legítimamente tarde respecto de un vencimiento sin Tick intermedio.</para>
     /// </summary>
-    private void DetectUnreportedSleep(List<EngineEffect> fx)
+    private void DetectUnreportedSleep(List<EngineEffect> fx, bool applyMonotonicRule)
     {
         var seg = _segment!;
         var nowMono = _clock.MonotonicTimestamp;
         var wallGap = _clock.UtcNow - _observedWall;
 
-        if (_expectedTick is { } expected && -expected.Remaining(_clock) > MonotonicSleepTolerance)
+        if (applyMonotonicRule && _expectedTick is { } expected && -expected.Remaining(_clock) > MonotonicSleepTolerance)
         {
             var activeAtObserved = ActiveAt(_observedMono);
             seg.ActiveAtResume = activeAtObserved;
@@ -366,8 +378,20 @@ public sealed class TimerEngine
         }
 
         var excess = wallGap - _clock.Between(_observedMono, nowMono);
-        if (excess > WallGapTolerance)
-            AddClosedPause(seg, Guid.NewGuid(), PauseReason.Suspend, seg.StartUtc + Active + seg.PausedTotal, excess, fx);
+        if (excess <= WallGapTolerance) return;
+
+        var active = Active;
+        AddClosedPause(seg, Guid.NewGuid(), PauseReason.Suspend, seg.StartUtc + active + seg.PausedTotal, excess, fx);
+        seg.ActiveAtResume = active;
+        seg.MonoAtResume = nowMono;
+    }
+
+    /// <summary>Inicio de un comando válido: registra una suspensión sin evento (regla b) antes de actuar.</summary>
+    private List<EngineEffect> BeginCommand()
+    {
+        var fx = new List<EngineEffect>();
+        if (IsCounting) DetectUnreportedSleep(fx, applyMonotonicRule: false);
+        return fx;
     }
 
     private void EvaluateRunning(List<EngineEffect> fx)
