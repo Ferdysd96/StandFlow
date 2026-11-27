@@ -110,6 +110,36 @@ public class WorkdayGuardTests
     }
 
     [Fact]
+    public async Task guard_reevaluates_when_suspend_pause_ends()
+    {
+        await using var h = await CreateAsync(LocalUtc(17, 50));
+        await h.StartDayAsync();
+        var segmentId = h.Session.Current.Engine.SegmentId!.Value;
+        h.Guard();
+
+        await h.RunForAsync(M(15));
+        Assert.True(h.Session.EndPromptShown);
+        h.Idle.LastInputUtc = LocalUtc(18, 5);
+        await h.Session.AutoPauseAsync(PauseReason.Suspend);
+
+        // Duerme 45 min (misma fecha). El monitor atiende Resumed antes que el puente: la sesión sigue en
+        // pausa por suspensión e ignora el fin automático.
+        h.Clock.Sleep(M(45), monotonicIncludesSleep: false);
+        h.Events.Resume();
+        await h.RunDueAsync();
+        Assert.Equal(PauseReason.Suspend, h.Session.Current.Engine.PauseReason);
+
+        // Al salir de la suspensión se reevalúa y la jornada termina en el último input.
+        await h.Session.AutoResumeAsync(PauseReason.Suspend);
+        await h.RunDueAsync();
+
+        Assert.Equal(TimerState.Idle, h.Session.Current.Engine.State);
+        var seg = await h.Db.Activity.GetSegmentAsync(segmentId, Ct);
+        Assert.NotNull(seg);
+        Assert.Equal(LocalUtc(18, 5), seg.EndUtc);
+    }
+
+    [Fact]
     public async Task guard_keep_working_blocks_autoend()
     {
         await using var h = await CreateAsync(LocalUtc(17, 50));

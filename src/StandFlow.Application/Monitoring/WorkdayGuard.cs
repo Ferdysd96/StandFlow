@@ -180,7 +180,12 @@ public sealed class WorkdayGuard : IDisposable
         var next = RetryDue;
         try
         {
-            if (Volatile.Read(ref _disposed)) return;
+            // Mientras se esperaba el semáforo pudo programarse otra evaluación (o desecharse el monitor):
+            // esta quedó obsoleta y la vigente se encarga.
+            lock (_lock)
+            {
+                if (_disposed || generation != _generation) return;
+            }
 
             var settings = _session.Settings;
             var evaluated = Relevant(settings);
@@ -275,7 +280,9 @@ public sealed class WorkdayGuard : IDisposable
     {
         var view = _session.Current.Engine;
         var openDay = view.State == TimerState.Idle ? null : view.WorkDayDate;
-        return new RelevantState(openDay, _session.KeepWorkingChosen, _session.EndPromptShown,
+        // En pausa por suspensión la sesión ignora el fin automático: al salir de ella hay que reevaluar.
+        var suspended = view is { State: TimerState.Paused, PauseReason: PauseReason.Suspend };
+        return new RelevantState(openDay, suspended, _session.KeepWorkingChosen, _session.EndPromptShown,
             s.WorkDays, s.WorkStart, s.WorkEnd, s.IdleThresholdMinutes);
     }
 
@@ -284,6 +291,7 @@ public sealed class WorkdayGuard : IDisposable
     /// <summary>Lo que cambia las decisiones de la política (los checkpoints de la sesión no).</summary>
     private readonly record struct RelevantState(
         DateOnly? OpenDay,
+        bool PausedBySuspend,
         bool KeepWorkingChosen,
         bool EndPromptShown,
         DayOfWeekFlags WorkDays,

@@ -99,6 +99,33 @@ public class IdleMonitorTests
     }
 
     [Fact]
+    public async Task idle_pause_still_resumes_after_setting_disabled()
+    {
+        await using var h = await CreateAsync(LocalUtc(9));
+        await h.StartDayAsync();
+        h.IdleMonitor();
+
+        h.Idle.LastInputUtc = LocalUtc(9);
+        await h.RunForAsync(M(10));
+        Assert.Equal(PauseReason.Idle, h.Session.Current.Engine.PauseReason);
+
+        var settings = h.Session.Settings;
+        settings.IdleAutoPause = false;
+        await h.Session.ApplySettingsAsync(settings, RoutineDurations.Moderate);
+        await h.RunForAsync(M(1));
+        Assert.Equal(PauseReason.Idle, h.Session.Current.Engine.PauseReason);
+
+        h.Idle.LastInputUtc = null; // el usuario vuelve
+        await h.RunForAsync(TimeSpan.FromSeconds(15));
+        Assert.Equal(TimerState.Running, h.Session.Current.Engine.State);
+
+        // Ya en marcha y con la opción desactivada, deja de sondear.
+        var calls = h.Idle.Calls;
+        await h.RunForAsync(M(2));
+        Assert.Equal(calls, h.Idle.Calls);
+    }
+
+    [Fact]
     public async Task idle_no_polling_without_open_day()
     {
         await using var h = await CreateAsync(LocalUtc(9));

@@ -11,8 +11,9 @@ namespace StandFlow.Application.Monitoring;
 
 /// <summary>
 /// Pausa por inactividad (§6): sondea el último input cada <see cref="PollInterval"/>, único polling permitido.
-/// Solo sondea con IdleAutoPause activo y la sesión en Running/AwaitingConfirmation (fuera de Movement) o en
-/// pausa por inactividad; si no aplica, cancela el sondeo y lo retoma cuando <see cref="SessionService.Changed"/>
+/// Solo sondea con IdleAutoPause activo y la sesión en Running/AwaitingConfirmation (fuera de Movement), o en
+/// pausa por inactividad (esta siempre, para poder reanudarla aunque se desactive la opción); si no aplica,
+/// cancela el sondeo y lo retoma cuando <see cref="SessionService.Changed"/>
 /// (también tras aplicar configuración) lo vuelve aplicable. Sin jornada abierta no hay polling.
 /// </summary>
 /// <remarks>
@@ -147,12 +148,13 @@ public sealed class IdleMonitor : IDisposable
         _timer = null;
     }
 
-    private static bool Applies(EngineView view, UserSettings settings) =>
-        settings.IdleAutoPause && view switch
-        {
-            // Durante Movement no se pausa por inactividad (el usuario está lejos del teclado a propósito).
-            { State: TimerState.Running or TimerState.AwaitingConfirmation } => view.Current != ActivityType.Movement,
-            { State: TimerState.Paused, PauseReason: PauseReason.Idle } => true,
-            _ => false,
-        };
+    private static bool Applies(EngineView view, UserSettings settings) => view switch
+    {
+        // Durante Movement no se pausa por inactividad (el usuario está lejos del teclado a propósito).
+        { State: TimerState.Running or TimerState.AwaitingConfirmation } =>
+            settings.IdleAutoPause && view.Current != ActivityType.Movement,
+        // Una pausa por inactividad siempre se vigila para reanudarla, aunque se haya desactivado la opción.
+        { State: TimerState.Paused, PauseReason: PauseReason.Idle } => true,
+        _ => false,
+    };
 }

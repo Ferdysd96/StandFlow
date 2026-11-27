@@ -49,8 +49,11 @@ public class SystemEventsBridgeTests
 
         await h.RunForAsync(M(10));
         h.Events.Suspend();
-        await bridge.Completion;
+        // Sin esperar la cola: el manejador de suspensión ya esperó a que la pausa quedara guardada.
         Assert.Equal(PauseReason.Suspend, h.Session.Current.Engine.PauseReason);
+        var snap = await h.Db.Snapshots.LoadAsync(Ct);
+        Assert.NotNull(snap);
+        Assert.Contains("\"Suspend\"", snap.EngineJson);
 
         h.Clock.Sleep(M(30), monotonicIncludesSleep: false);
         h.Events.Resume();
