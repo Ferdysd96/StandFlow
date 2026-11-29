@@ -289,7 +289,7 @@ public sealed partial class RoutinesViewModel(
         if (item is null) return;
         ClearFeedback();
         var confirmed = await dialogs.ConfirmAsync(
-            Strings.DeleteTitle, Strings.Format(Strings.DeleteMessageFormat, item.Name), Strings.ActionDelete, Strings.ActionCancel);
+            Strings.DeleteTitle, Strings.Format(Strings.DeleteMessageFormat, item.DisplayName), Strings.ActionDelete, Strings.ActionCancel);
         if (!confirmed) return;
         await RunProfileAsync(() => profiles.DeleteAsync(item.Id));
     }

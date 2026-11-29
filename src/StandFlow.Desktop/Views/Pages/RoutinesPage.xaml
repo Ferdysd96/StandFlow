@@ -113,7 +113,7 @@
                                             AutomationProperties.Name="{Binding CardAutomationName}">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Name}"
+                                                <TextBlock Text="{Binding DisplayName}"
                                                            FontSize="16"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Center"

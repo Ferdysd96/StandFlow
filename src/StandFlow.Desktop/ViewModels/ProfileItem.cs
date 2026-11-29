@@ -8,7 +8,11 @@ namespace StandFlow.Desktop.ViewModels;
 public sealed class ProfileItem(RoutineProfile profile, bool isActive)
 {
     public Guid Id { get; } = profile.Id;
-    public string Name { get; } = ProfileNames.Display(profile);
+    /// <summary>Nombre real guardado (es el que se edita).</summary>
+    public string Name { get; } = profile.Name;
+
+    /// <summary>Nombre para mostrar (traducido en los perfiles predefinidos).</summary>
+    public string DisplayName { get; } = ProfileNames.Display(profile);
     public int SittingMinutes { get; } = profile.SittingMinutes;
     public int StandingMinutes { get; } = profile.StandingMinutes;
     public int MovementMinutes { get; } = profile.MovementMinutes;
@@ -24,13 +28,13 @@ public sealed class ProfileItem(RoutineProfile profile, bool isActive)
     public string StandingText => Strings.Format(Strings.MinutesFormat, StandingMinutes);
     public string MovementText => MovementEnabled ? Strings.Format(Strings.MinutesFormat, MovementMinutes) : Strings.MovementOff;
 
-    public string CardAutomationName => Strings.Format(Strings.ProfileCardFormat, Name, SittingMinutes, StandingMinutes, MovementText);
+    public string CardAutomationName => Strings.Format(Strings.ProfileCardFormat, DisplayName, SittingMinutes, StandingMinutes, MovementText);
 
     /// <summary>Texto que UI Automation expone para el contenedor del elemento.</summary>
     public override string ToString() => CardAutomationName;
 
-    public string UseAutomationName => Strings.Format(Strings.UseFormat, Name);
-    public string EditAutomationName => Strings.Format(Strings.EditFormat, Name);
-    public string DuplicateAutomationName => Strings.Format(Strings.DuplicateFormat, Name);
-    public string DeleteAutomationName => Strings.Format(Strings.DeleteFormat, Name);
+    public string UseAutomationName => Strings.Format(Strings.UseFormat, DisplayName);
+    public string EditAutomationName => Strings.Format(Strings.EditFormat, DisplayName);
+    public string DuplicateAutomationName => Strings.Format(Strings.DuplicateFormat, DisplayName);
+    public string DeleteAutomationName => Strings.Format(Strings.DeleteFormat, DisplayName);
 }
