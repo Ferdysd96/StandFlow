@@ -15,6 +15,7 @@ public class ResourceParityTests
     [Theory]
     [InlineData("es")]
     [InlineData("de")]
+    [InlineData("fr")]
     public void Same_keys_and_placeholders_as_neutral(string language)
     {
         var root = RepoRoot();
