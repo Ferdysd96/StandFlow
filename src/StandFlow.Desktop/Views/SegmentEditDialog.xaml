@@ -49,6 +49,7 @@
             </Grid.ColumnDefinitions>
             <DatePicker Grid.Column="0" SelectedDateFormat="Short"
                         SelectedDate="{Binding EndDate}"
+                        DisplayDateEnd="{Binding LatestDate}"
                         AutomationProperties.AutomationId="EditEndDate"
                         AutomationProperties.Name="{x:Static res:Strings.EditFieldEnd}" />
             <ui:TextBox Grid.Column="2"

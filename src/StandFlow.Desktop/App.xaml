@@ -9,6 +9,9 @@
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="Resources/Colors.xaml" />
+                <!-- Paleta: ThemeService cambia su Source entre Palette.Dark y Palette.Light según el tema. -->
+                <ResourceDictionary Source="Resources/Palette.Dark.xaml" />
+                <ResourceDictionary Source="Resources/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

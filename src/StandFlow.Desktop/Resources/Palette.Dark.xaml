@@ -1,0 +1,43 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Paleta del tema oscuro. ThemeService intercambia este archivo con Palette.Light.xaml al cambiar el tema. -->
+
+    <LinearGradientBrush x:Key="SfWindowBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#0A111F" Offset="0" />
+        <GradientStop Color="#0B1628" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SfSidebarBrush" Color="#0D1627" />
+    <SolidColorBrush x:Key="SfSidebarBorderBrush" Color="#18253D" />
+    <SolidColorBrush x:Key="SfCardBrush" Color="#101B30" />
+    <SolidColorBrush x:Key="SfCardBorderBrush" Color="#1B2A45" />
+    <SolidColorBrush x:Key="SfTileBrush" Color="#15233B" />
+    <SolidColorBrush x:Key="SfTileBorderBrush" Color="#213350" />
+    <SolidColorBrush x:Key="SfTrackBrush" Color="#22314D" />
+    <SolidColorBrush x:Key="SfDividerBrush" Color="#1B2A45" />
+    <SolidColorBrush x:Key="SfAccentTintBrush" Color="#1C22C55E" />
+    <SolidColorBrush x:Key="SfAccentTintBorderBrush" Color="#6622C55E" />
+
+    <LinearGradientBrush x:Key="SfSittingTileBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#16346A" Offset="0" />
+        <GradientStop Color="#0F2447" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SfSittingTileBorderBrush" Color="#2C58B0" />
+    <LinearGradientBrush x:Key="SfStandingTileBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#13472F" Offset="0" />
+        <GradientStop Color="#0D2F26" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SfStandingTileBorderBrush" Color="#1E9A5A" />
+    <LinearGradientBrush x:Key="SfMovementTileBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#503015" Offset="0" />
+        <GradientStop Color="#34200F" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SfMovementTileBorderBrush" Color="#B8691F" />
+
+    <!-- Claves de WPF-UI que se sobrescriben para que el menú lateral y el contenido sigan esta paleta. -->
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#1F3B70" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#142340" />
+    <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#18294A" />
+    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#3B82F6" />
+    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+</ResourceDictionary>

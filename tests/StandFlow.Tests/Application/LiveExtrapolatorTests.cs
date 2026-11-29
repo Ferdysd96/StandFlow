@@ -18,7 +18,7 @@ public class LiveExtrapolatorTests
     /// <summary>Vista publicada "ahora": segmento en curso que empezó hace <paramref name="active"/> (+ pausa).</summary>
     private SessionSnapshotView View(TimerState state, ActivityType current, TimeSpan active, TimeSpan planned,
         TimeSpan sitting = default, TimeSpan standing = default, TimeSpan movement = default, TimeSpan? goal = null,
-        TimeSpan pausedTail = default)
+        TimeSpan pausedTail = default, TimeSpan movementGoal = default)
     {
         var now = _clock.UtcNow;
         var start = now - active - pausedTail;
@@ -33,7 +33,7 @@ public class LiveExtrapolatorTests
             Guid.NewGuid(), SegId, start, DateOnly.FromDateTime(now.UtcDateTime),
             state == TimerState.Paused ? current : null);
         return new SessionSnapshotView(engine, sitting, standing, movement, goal ?? M(120), [live], false, null,
-            _clock.MonotonicTimestamp, 1);
+            _clock.MonotonicTimestamp, 1, movementGoal);
     }
 
     [Fact]
@@ -117,6 +117,31 @@ public class LiveExtrapolatorTests
     }
 
     [Fact]
+    public void Movement_goal_progress_includes_live_movement_and_clamps()
+    {
+        var v = View(TimerState.Running, ActivityType.Movement, M(2), M(5), movement: M(8), movementGoal: M(10));
+        _clock.Advance(M(1));
+        Assert.Equal(9.0 / 10, LiveExtrapolator.Extrapolate(v, _clock).MovementGoalProgress, 6);
+
+        _clock.Advance(M(5));
+        var live = LiveExtrapolator.Extrapolate(v, _clock);
+        Assert.Equal(M(14), live.TodayMovement);
+        Assert.Equal(1, live.MovementGoalProgress);
+    }
+
+    [Fact]
+    public void Movement_goal_progress_ignores_other_activities_and_stays_zero_without_goal()
+    {
+        var standing = View(TimerState.Running, ActivityType.Standing, M(5), M(30), movement: M(4), movementGoal: M(10));
+        _clock.Advance(M(5));
+        Assert.Equal(4.0 / 10, LiveExtrapolator.Extrapolate(standing, _clock).MovementGoalProgress, 6);
+
+        var noGoal = View(TimerState.Running, ActivityType.Movement, M(1), M(5), movement: M(4));
+        _clock.Advance(M(1));
+        Assert.Equal(0, LiveExtrapolator.Extrapolate(noGoal, _clock).MovementGoalProgress);
+    }
+
+    [Fact]
     public void No_goal_and_idle_stay_still()
     {
         var idle = SessionSnapshotView.Empty with { TodaySitting = M(30), ComputedAtTimestamp = _clock.MonotonicTimestamp };
@@ -128,5 +153,6 @@ public class LiveExtrapolatorTests
         Assert.Equal(TimeSpan.Zero, live.Active);
         Assert.Equal(0, live.Progress);
         Assert.Equal(0, live.GoalProgress);
+        Assert.Equal(0, live.MovementGoalProgress);
     }
 }

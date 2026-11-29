@@ -23,4 +23,6 @@ public class UserSettings
     public bool StartWithWindows { get; set; } = true;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool NotifyOutsideWorkHours { get; set; }
+    /// <summary>Nombre del saludo; vacío = usar el del usuario de Windows.</summary>
+    public string DisplayName { get; set; } = "";
 }

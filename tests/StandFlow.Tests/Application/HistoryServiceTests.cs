@@ -11,10 +11,18 @@ public class HistoryServiceTests
     private static SegmentEdit Edit(Guid id, DateTime start, DateTime end, SegmentStatus st = SegmentStatus.Completed)
         => new(id, ActivityType.Sitting, start, end, st);
 
+    /// <summary>Harness con el reloj a las 19:00 locales: los segmentos sembrados (07:00–12:00) ya son pasado.</summary>
+    private static async Task<HistoryHarness> CreateAfterHoursAsync()
+    {
+        var h = await CreateAsync();
+        h.Clock.Advance(TimeSpan.FromHours(10));
+        return h;
+    }
+
     [Fact]
     public async Task Edit_clips_pauses()
     {
-        await using var h = await CreateAsync();
+        await using var h = await CreateAfterHoursAsync();
         var id = await h.SeedAsync(10, 0, 11, 0, (10, 20, 10, 30), (10, 50, 11, 0));
         var changed = 0;
         h.History.Changed += (_, _) => changed++;
@@ -36,7 +44,7 @@ public class HistoryServiceTests
     [Fact]
     public async Task Edit_drops_pause_outside()
     {
-        await using var h = await CreateAsync();
+        await using var h = await CreateAfterHoursAsync();
         var id = await h.SeedAsync(10, 0, 11, 0, (10, 20, 10, 30), (10, 50, 11, 0));
 
         Assert.Equal(EditError.None, await h.History.EditAsync(Edit(id, Local(10), Local(10, 40), SegmentStatus.EndedEarly)));
@@ -52,7 +60,7 @@ public class HistoryServiceTests
     [Fact]
     public async Task Edit_overlap_rejected()
     {
-        await using var h = await CreateAsync();
+        await using var h = await CreateAfterHoursAsync();
         var a = await h.SeedAsync(10, 0, 11, 0);
         await h.SeedAsync(11, 0, 12, 0);
 
@@ -63,12 +71,36 @@ public class HistoryServiceTests
     [Fact]
     public async Task Edit_end_before_start()
     {
-        await using var h = await CreateAsync();
+        await using var h = await CreateAfterHoursAsync();
         var id = await h.SeedAsync(10, 0, 11, 0);
 
         Assert.Equal(EditError.EndBeforeStart, await h.History.EditAsync(Edit(id, Local(11), Local(10))));
         Assert.Equal(EditError.EndBeforeStart, await h.History.EditAsync(Edit(id, Local(10), Local(10))));
         Assert.Equal(EditError.NotFound, await h.History.EditAsync(Edit(Guid.NewGuid(), Local(10), Local(11))));
+    }
+
+    [Fact]
+    public async Task Edit_end_in_the_future_rejected()
+    {
+        await using var h = await CreateAfterHoursAsync();   // ahora = 19:00 locales
+        var id = await h.SeedAsync(10, 0, 11, 0);
+        var changed = 0;
+        h.History.Changed += (_, _) => changed++;
+
+        Assert.Equal(EditError.EndInFuture, await h.History.EditAsync(Edit(id, Local(10), Local(19, 1))));
+        Assert.Equal(EditError.EndInFuture,
+            await h.History.EditAsync(Edit(id, Local(10), new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Unspecified))));
+
+        // El rechazo no toca el registro ni avisa de cambios.
+        var untouched = await h.Db.Activity.GetSegmentAsync(id, Ct);
+        Assert.Equal(Utc(11), untouched!.EndUtc);
+        Assert.False(untouched.IsManuallyEdited);
+        Assert.Equal(0, changed);
+
+        // Justo "ahora" sí vale: el fin no es posterior al presente.
+        Assert.Equal(EditError.None, await h.History.EditAsync(Edit(id, Local(10), Local(19))));
+        Assert.Equal(Utc(19), (await h.Db.Activity.GetSegmentAsync(id, Ct))!.EndUtc);
+        Assert.Equal(1, changed);
     }
 
     [Fact]
@@ -129,7 +161,7 @@ public class HistoryServiceTests
     [Fact]
     public async Task Edit_type_only_keeps_subsecond_instants_and_contiguity()
     {
-        await using var h = await CreateAsync();
+        await using var h = await CreateAfterHoursAsync();
         var a = await h.SeedAsync(10, 0, 11, 0);
         var b = await h.SeedAsync(11, 0, 12, 0);
         var boundary = Utc(11) + TimeSpan.FromMilliseconds(400);

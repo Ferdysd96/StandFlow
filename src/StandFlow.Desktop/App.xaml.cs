@@ -30,6 +30,10 @@ public partial class App : System.Windows.Application
     /// <summary>Espera máxima para guardar la sesión y liberar servicios al salir (no se bloquea el hilo de UI).</summary>
     private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
 
+    /// <summary>La bienvenida se ve al menos este tiempo y se desvanece al cerrarse.</summary>
+    private static readonly TimeSpan SplashMinimumVisible = TimeSpan.FromMilliseconds(1200);
+    private static readonly TimeSpan SplashFade = TimeSpan.FromMilliseconds(350);
+
     private SingleInstanceGuard? _instance;
     private Serilog.Core.Logger? _rootLogger;
     private Serilog.ILogger? _log;
@@ -41,6 +45,8 @@ public partial class App : System.Windows.Application
     private TrayService? _tray;
     private bool _activateRequested;
     private Task? _exitTask;
+    private SplashScreen? _splash;
+    private DateTime _splashShownAt;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -67,6 +73,10 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Bienvenida con el logo mientras se abre la base de datos (no con --minimized: el arranque con Windows
+        // no debe mostrar nada).
+        if (!options.Minimized) ShowSplash();
+
         AppPaths paths;
         GlobalExceptionHandler errors;
         try
@@ -81,6 +91,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             // Sin logger todavía: solo queda avisar.
+            CloseSplash(TimeSpan.Zero);
             MessageBox.Show(Strings.Format(Strings.ErrorStartupMessage, ex.Message), Strings.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
@@ -109,6 +120,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             _log.Fatal(ex, "No se pudo abrir la base de datos o restaurar la sesión.");
+            CloseSplash(TimeSpan.Zero);
             MessageBox.Show(Strings.Format(Strings.ErrorDatabaseMessage, paths.LogsDirectory), Strings.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Error);
             await DisposeHostAsync();
@@ -119,14 +131,48 @@ public partial class App : System.Windows.Application
         try
         {
             StartShell(services, options);
+            await Task.Delay(SplashMinimumRemaining());
+            CloseSplash(SplashFade);
         }
         catch (Exception ex)
         {
             _log.Fatal(ex, "No se pudo iniciar la interfaz.");
+            CloseSplash(TimeSpan.Zero);
             MessageBox.Show(Strings.Format(Strings.ErrorFatalMessage, paths.LogsDirectory), Strings.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Error);
             await ExitAsync(exitCode: 1);
         }
+    }
+
+    private void ShowSplash()
+    {
+        try
+        {
+            _splash = new SplashScreen("Resources/Assets/splash.png");
+            _splash.Show(autoClose: false, topMost: true);
+            _splashShownAt = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            // La bienvenida es decorativa: si falla, la app abre igual.
+            _splash = null;
+            _log?.Warning(ex, "No se pudo mostrar la pantalla de bienvenida.");
+        }
+    }
+
+    /// <summary>Tiempo que falta para que la bienvenida haya estado visible el mínimo (evita un parpadeo).</summary>
+    private TimeSpan SplashMinimumRemaining()
+    {
+        if (_splash is null) return TimeSpan.Zero;
+        var remaining = SplashMinimumVisible - (DateTime.UtcNow - _splashShownAt);
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private void CloseSplash(TimeSpan fade)
+    {
+        var splash = _splash;
+        _splash = null;
+        splash?.Close(fade);
     }
 
     private static void RunCleanup(string exePath)

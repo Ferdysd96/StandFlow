@@ -270,6 +270,127 @@ public class SessionServiceTests
         Assert.Equal(ActivityType.Movement, svc.Current.Engine.Current);
     }
 
+    /// <summary>Sentado 60 min cumplidos: espera confirmación con su toast mostrado. Devuelve el id del segmento.</summary>
+    private static async Task<Guid> AwaitingTransitionAsync(Harness h, SessionService svc)
+    {
+        var id = svc.Current.Engine.SegmentId!.Value;
+        h.Clock.Advance(M(60));
+        await h.Scheduler.RunDueAsync(h.Clock.UtcNow);
+        Assert.Equal(TimerState.AwaitingConfirmation, svc.Current.Engine.State);
+        return id;
+    }
+
+    [Theory]
+    [InlineData(PauseReason.Idle)]
+    [InlineData(PauseReason.Lock)]
+    public async Task Toast_confirm_while_auto_paused_resumes_and_transitions(PauseReason reason)
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var id = await AwaitingTransitionAsync(h, svc);
+        await svc.AutoPauseAsync(reason);
+        Assert.Equal(TimerState.Paused, svc.Current.Engine.State);
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Confirm, id));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Running, view.State);
+        Assert.Equal(ActivityType.Standing, view.Current);
+        var closed = await h.Db.Activity.GetSegmentAsync(id, Ct);
+        Assert.Equal(EndReason.PlannedTransition, closed!.EndReason);
+        Assert.Contains(closed.Pauses, p => p.Reason == reason);
+    }
+
+    [Theory]
+    [InlineData(PauseReason.Idle)]
+    [InlineData(PauseReason.Lock)]
+    public async Task Toast_extend_while_auto_paused_resumes_and_extends(PauseReason reason)
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var id = await AwaitingTransitionAsync(h, svc);
+        await svc.AutoPauseAsync(reason);
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Extend5, id));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Running, view.State);
+        Assert.Equal(id, view.SegmentId);
+        Assert.Equal(M(65), view.Planned);
+    }
+
+    [Fact]
+    public async Task Toast_snooze_while_idle_paused_resumes_and_snoozes()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var id = await AwaitingTransitionAsync(h, svc);
+        await svc.AutoPauseAsync(PauseReason.Idle);
+        var shown = h.Notifications.Shown.Count;
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Snooze, id));
+
+        Assert.Equal(TimerState.AwaitingConfirmation, svc.Current.Engine.State);
+        await h.Scheduler.RunForAsync(M(5) + TimeSpan.FromSeconds(1));
+        Assert.Equal(shown + 1, h.Notifications.Shown.Count);
+        Assert.Equal(TimerState.AwaitingConfirmation, svc.Current.Engine.State);
+    }
+
+    [Fact]
+    public async Task Toast_confirm_after_idle_discount_dropped_below_planned_still_transitions()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var id = await AwaitingTransitionAsync(h, svc);
+
+        // Ausente 5 min: la pausa por inactividad se fecha desde el último input y descuenta 5 min del activo (59 < 60).
+        h.Clock.Advance(M(4));
+        await svc.AutoPauseAsync(PauseReason.Idle, h.Clock.UtcNow - M(5));
+        Assert.Equal(M(59), svc.Current.Engine.Active);
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Confirm, id));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Running, view.State);
+        Assert.Equal(ActivityType.Standing, view.Current);
+    }
+
+    [Fact]
+    public async Task Toast_actions_while_manually_paused_are_ignored()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var id = await AwaitingTransitionAsync(h, svc);
+        await svc.PauseAsync();
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Confirm, id));
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Extend5, id));
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Snooze, id));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Paused, view.State);
+        Assert.Equal(PauseReason.Manual, view.PauseReason);
+        Assert.Equal(ActivityType.Sitting, view.Current);
+    }
+
+    [Fact]
+    public async Task Stale_toast_does_not_resume_an_auto_pause()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var oldId = await AwaitingTransitionAsync(h, svc);
+        await svc.ConfirmAsync();
+        await svc.AutoPauseAsync(PauseReason.Lock);
+
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Confirm, oldId));
+        await svc.HandleActivationAsync(new NotificationActivation(NotificationAction.Extend5, oldId));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Paused, view.State);
+        Assert.Equal(PauseReason.Lock, view.PauseReason);
+        Assert.Equal(ActivityType.Standing, view.Current);
+    }
+
     [Fact]
     public async Task Concurrent_commands_serialized()
     {
@@ -465,6 +586,23 @@ public class SessionServiceTests
     }
 
     [Fact]
+    public async Task Snapshot_carries_movement_goal_and_follows_settings()
+    {
+        await using var h = await Harness.CreateAsync(configure: s => s.DailyMovementGoalMinutes = 30);
+        await h.Service.InitializeAsync(Ct);
+        Assert.Equal(M(30), h.Service.Current.MovementGoal);
+
+        var settings = await h.Db.Settings.GetAsync(Ct);
+        settings.DailyMovementGoalMinutes = 45;
+        await h.Service.ApplySettingsAsync(settings, RoutineDurations.Moderate);
+        Assert.Equal(M(45), h.Service.Current.MovementGoal);
+
+        settings.DailyMovementGoalMinutes = 0;
+        await h.Service.ApplySettingsAsync(settings, RoutineDurations.Moderate);
+        Assert.Equal(TimeSpan.Zero, h.Service.Current.MovementGoal);
+    }
+
+    [Fact]
     public async Task Profile_change_mid_segment_keeps_plan()
     {
         await using var h = await Harness.CreateAsync();
@@ -497,6 +635,49 @@ public class SessionServiceTests
         await svc.AutoResumeAsync(PauseReason.Suspend);
         await svc.AutoEndAsync(h.Clock.UtcNow);
         Assert.Equal(TimerState.Idle, svc.Current.Engine.State);
+    }
+
+    [Fact]
+    public async Task Suspend_without_resume_event_is_resolved_by_the_checkpoint_timer()
+    {
+        await using var h = await Harness.CreateAsync();
+        var svc = await h.StartedAsync();
+        var segId = svc.Current.Engine.SegmentId!.Value;
+        await h.Scheduler.RunForAsync(M(10));
+        await svc.AutoPauseAsync(PauseReason.Suspend);
+
+        // Nunca llega Resumed, pero el timer de checkpoint sigue corriendo: la máquina está despierta.
+        await h.Scheduler.RunForAsync(M(1));
+        Assert.Equal(TimerState.Paused, svc.Current.Engine.State);
+        await h.Scheduler.RunForAsync(M(2));
+
+        var view = svc.Current.Engine;
+        Assert.Equal(TimerState.Running, view.State);
+        Assert.Equal(segId, view.SegmentId);
+        var seg = await h.Db.Activity.GetSegmentAsync(segId, Ct);
+        var pause = Assert.Single(seg!.Pauses);
+        Assert.Equal(PauseReason.Suspend, pause.Reason);
+        Assert.Equal(TimeSpan.FromSeconds(120), pause.EndUtc - pause.StartUtc);
+    }
+
+    [Fact]
+    public async Task Overnight_suspend_without_resume_event_closes_the_day_at_suspend_time()
+    {
+        // 23:00 locales del 30-11 (UTC-3): se suspende a las 23:30 y el equipo despierta a las 08:30 del 01-12.
+        await using var h = await Harness.CreateAsync(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero));
+        var svc = await h.StartedAsync();
+        await h.Scheduler.RunForAsync(M(30));
+        await svc.AutoPauseAsync(PauseReason.Suspend);
+        var suspendedAt = h.Clock.UtcNow;
+
+        h.Clock.Sleep(TimeSpan.FromHours(9), monotonicIncludesSleep: false);
+        await h.Scheduler.RunDueAsync(h.Clock.UtcNow);
+
+        Assert.Equal(TimerState.Idle, svc.Current.Engine.State);
+        await using var ctx = h.Db.Factory.CreateDbContext();
+        var day = await ctx.WorkDays.SingleAsync(Ct);
+        Assert.Equal(suspendedAt, day.EndedUtc);
+        Assert.Null(h.Scheduler.NextDueUtc);
     }
 
     [Fact]

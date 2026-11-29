@@ -13,6 +13,7 @@ namespace StandFlow.Application.Sessions;
 /// <see cref="Engine"/> y los totales: la UI extrapola desde aquí (<see cref="LiveExtrapolator"/>).
 /// </param>
 /// <param name="Sequence">Número de publicación, creciente: permite descartar una vista más vieja que la ya vista.</param>
+/// <param name="MovementGoal">Objetivo diario de movimiento de la configuración vigente (cero = sin objetivo).</param>
 public sealed record SessionSnapshotView(
     EngineView Engine,
     TimeSpan TodaySitting,
@@ -23,7 +24,8 @@ public sealed record SessionSnapshotView(
     bool EndPromptActive,
     RecoveryOutcome? LastRecovery,
     long ComputedAtTimestamp = 0,
-    long Sequence = 0)
+    long Sequence = 0,
+    TimeSpan MovementGoal = default)
 {
     public static SessionSnapshotView Empty { get; } = new(
         EngineView.Idle, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero, [], false, null);

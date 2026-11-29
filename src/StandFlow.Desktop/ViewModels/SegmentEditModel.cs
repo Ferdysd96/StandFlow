@@ -14,9 +14,10 @@ public sealed partial class SegmentEditModel : ObservableObject
 {
     private static readonly string[] TimeFormats = ["hh\\:mm\\:ss", "h\\:mm\\:ss", "hh\\:mm", "h\\:mm"];
 
-    public SegmentEditModel(SegmentRecord record, TimeZoneInfo zone)
+    public SegmentEditModel(SegmentRecord record, TimeZoneInfo zone, DateTimeOffset nowUtc)
     {
         Id = record.Id;
+        LatestDate = TimeZoneInfo.ConvertTime(nowUtc, zone).Date;
         var start = TimeZoneInfo.ConvertTime(record.StartUtc, zone).DateTime;
         var end = TimeZoneInfo.ConvertTime(record.EndUtc, zone).DateTime;
         _selectedType = Types.First(o => o.Value == record.Type);
@@ -34,6 +35,9 @@ public sealed partial class SegmentEditModel : ObservableObject
     private readonly string _origEndText;
 
     public Guid Id { get; }
+
+    /// <summary>Hoy (fecha local): el selector de fechas no ofrece días futuros; la hora la valida el servicio.</summary>
+    public DateTime LatestDate { get; }
 
     public IReadOnlyList<Option<ActivityType>> Types { get; } =
     [
@@ -87,6 +91,7 @@ public sealed partial class SegmentEditModel : ObservableObject
         EditError.InProgress => Strings.EditErrorInProgress,
         EditError.EndBeforeStart => Strings.EditErrorEndBeforeStart,
         EditError.Overlaps => Strings.EditErrorOverlaps,
+        EditError.EndInFuture => Strings.EditErrorEndInFuture,
         _ => "",
     };
 }

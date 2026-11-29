@@ -16,6 +16,7 @@ public sealed record LiveSessionView(
     TimeSpan TodayStanding,
     TimeSpan TodayMovement,
     double GoalProgress,
+    double MovementGoalProgress,
     IReadOnlyList<SegmentRecord> TodaySegments,
     TimeSpan SinceComputed);
 
@@ -47,6 +48,7 @@ public static class LiveExtrapolator
         var standing = v.TodayStanding + (e.Current == ActivityType.Standing ? delta : TimeSpan.Zero);
         var movement = v.TodayMovement + (e.Current == ActivityType.Movement ? delta : TimeSpan.Zero);
         var goal = v.StandingGoal > TimeSpan.Zero ? Math.Clamp(standing / v.StandingGoal, 0, 1) : 0;
+        var movementGoal = v.MovementGoal > TimeSpan.Zero ? Math.Clamp(movement / v.MovementGoal, 0, 1) : 0;
 
         var segments = v.TodaySegments;
         if (since > TimeSpan.Zero && e.SegmentId is { } liveId)
@@ -56,7 +58,7 @@ public static class LiveExtrapolator
         }
 
         return new LiveSessionView(active, remaining, overtime, progress, sitting, standing, movement, goal,
-            segments, since);
+            movementGoal, segments, since);
     }
 
     private static SegmentRecord Extend(SegmentRecord s, TimeSpan elapsed, bool paused)

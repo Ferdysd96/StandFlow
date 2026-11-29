@@ -37,6 +37,7 @@ public sealed partial class SettingsViewModel(
         nameof(SelectedTheme), nameof(SelectedTransition), nameof(SoundEnabled), nameof(SoundVolume),
         nameof(EarlyReminderMinutes), nameof(SnoozeMinutes), nameof(NotifyOutsideWorkHours), nameof(IdleAutoPause),
         nameof(IdleThresholdMinutes), nameof(PauseOnLock), nameof(StartWithWindows), nameof(MinimizeToTrayOnClose),
+        nameof(DisplayName),
     ];
 
     private bool _attached;
@@ -69,6 +70,7 @@ public sealed partial class SettingsViewModel(
     [ObservableProperty] private bool _pauseOnLock = true;
     [ObservableProperty] private bool _startWithWindows = true;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
+    [ObservableProperty] private string _displayName = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -156,6 +158,7 @@ public sealed partial class SettingsViewModel(
             PauseOnLock = s.PauseOnLock;
             StartWithWindows = s.StartWithWindows;
             MinimizeToTrayOnClose = s.MinimizeToTrayOnClose;
+            DisplayName = s.DisplayName;
             IsDirty = false;
         }
         finally { _loading = false; }
@@ -181,6 +184,7 @@ public sealed partial class SettingsViewModel(
         var onLock = PauseOnLock;
         var autostart = StartWithWindows;
         var tray = MinimizeToTrayOnClose;
+        var displayName = DisplayName;
 
         try
         {
@@ -200,6 +204,7 @@ public sealed partial class SettingsViewModel(
                 s.PauseOnLock = onLock;
                 s.StartWithWindows = autostart;
                 s.MinimizeToTrayOnClose = tray;
+                s.DisplayName = displayName;
                 await settings.SaveAsync(s);
             });
             // Si el usuario siguió editando durante el guardado, el formulario sigue modificado.

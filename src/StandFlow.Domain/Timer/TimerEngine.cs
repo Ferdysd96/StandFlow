@@ -26,6 +26,13 @@ public sealed class TimerEngine
     /// <summary>Exceso de la pared sobre el monotónico a partir del cual se registra una suspensión.</summary>
     public static readonly TimeSpan WallGapTolerance = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// Tiempo en pausa <see cref="PauseReason.Suspend"/> a partir del cual un <see cref="Tick"/> se toma como prueba de
+    /// que la máquina despertó sin que llegara el evento de reanudación. Es mayor que el intervalo de checkpoint (60 s)
+    /// para que un Tick previo a que el equipo termine de dormirse no reanude por error.
+    /// </summary>
+    public static readonly TimeSpan SuspendResumeGrace = TimeSpan.FromSeconds(120);
+
     private readonly IClock _clock;
     private EngineSettings _settings;
     private RoutineDurations _durations;
@@ -91,9 +98,17 @@ public sealed class TimerEngine
         return Done(fx, before);
     }
 
+    /// <summary>
+    /// "Ya cambié": cierra el segmento y pasa al siguiente. Vale en AwaitingConfirmation y también en Running con el
+    /// aviso de cambio ya dado: eso ocurre cuando una reanudación tras una pausa por inactividad devolvió el
+    /// segmento a Running porque el descuento retroactivo dejó el activo bajo lo planificado; el usuario que
+    /// responde a ese aviso confirma igual su cambio de postura.
+    /// </summary>
     public IReadOnlyList<EngineEffect> Confirm()
     {
-        if (_state != TimerState.AwaitingConfirmation) return [];
+        var confirmable = _state == TimerState.AwaitingConfirmation
+            || (_state == TimerState.Running && _segment is { DueNotified: true });
+        if (!confirmable) return [];
 
         var before = _state;
         var fx = BeginCommand();
@@ -390,9 +405,27 @@ public sealed class TimerEngine
             case TimerState.AwaitingConfirmation:
                 EvaluateSnooze(fx);
                 break;
+            case TimerState.Paused:
+                ResumeUnreportedWake(fx);
+                break;
         }
 
         return Done(fx, before);
+    }
+
+    /// <summary>
+    /// Red de seguridad ante un despertar sin evento: si hay una pausa <see cref="PauseReason.Suspend"/> abierta y un
+    /// Tick llega cuando ya pasó <see cref="SuspendResumeGrace"/>, la máquina está despierta (el timer solo corre
+    /// despierta) y la pausa se cierra como si hubiera llegado la reanudación: se reanuda o, si la suspensión empezó
+    /// en otra fecha local, la jornada termina en su inicio. Sin esto la jornada quedaría en pausa indefinidamente y
+    /// el cierre de medianoche se ignoraría. Las demás pausas no se tocan: las reanuda el usuario o su monitor.
+    /// </summary>
+    private void ResumeUnreportedWake(List<EngineEffect> fx)
+    {
+        if (_segment is not { OpenPause: { Reason: PauseReason.Suspend } open }) return;
+        if (_clock.UtcNow - open.WallStartUtc < SuspendResumeGrace) return;
+
+        if (!EndIfSuspendedAcrossDate(fx)) ResumeCore(open, fx);
     }
 
     /// <summary>Próximo instante de pared en que <see cref="Tick"/> tiene algo que hacer, o null.</summary>

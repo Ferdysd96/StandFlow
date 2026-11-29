@@ -31,8 +31,10 @@ public static class DependencyInjection
         services.AddSingleton<ITimerScheduler, ThreadingTimerScheduler>();
         services.AddSingleton<IIdleDetector, Win32IdleDetector>();
         services.AddSingleton<ISystemEventsSource, SystemEventsSource>();
-        services.AddSingleton<IAutoStartService>(
-            _ => new RegistryAutoStartService(@"Software\Microsoft\Windows\CurrentVersion\Run", exePath));
+        // Instalador/portable: clave Run. Microsoft Store (MSIX): tarea de inicio del manifiesto.
+        services.AddSingleton<IAutoStartService>(_ => PackageIdentity.IsPackaged()
+            ? new StartupTaskAutoStartService()
+            : new RegistryAutoStartService(@"Software\Microsoft\Windows\CurrentVersion\Run", exePath));
         services.AddSingleton<INotificationService, ToastNotificationService>();
         services.AddSingleton<ISoundPlayer, WavSoundPlayer>();
         return services;

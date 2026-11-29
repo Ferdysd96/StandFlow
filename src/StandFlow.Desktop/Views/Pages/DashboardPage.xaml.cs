@@ -6,9 +6,6 @@ using System.Windows.Media;
 using System.Windows.Threading;
 
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
-using Wpf.Ui.Appearance;
 
 using StandFlow.Desktop.ViewModels;
 
@@ -43,15 +40,12 @@ public partial class DashboardPage
         _window = Window.GetWindow(this);
         if (_window is not null) _window.StateChanged += OnWindowStateChanged;
         ViewModel.Attach(this, IsShown());
-        ApplicationThemeManager.Changed += OnThemeChanged;
-        ApplyChartTheme();
         // Solo si nada de la ventana tiene el foco: no se le quita a la navegación.
         if (NothingFocused()) Root.Focus();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        ApplicationThemeManager.Changed -= OnThemeChanged;
         if (_window is not null) _window.StateChanged -= OnWindowStateChanged;
         _window = null;
         ViewModel.Detach(this);
@@ -118,21 +112,4 @@ public partial class DashboardPage
 
     private bool NothingFocused() =>
         Keyboard.FocusedElement is not DependencyObject focused || ReferenceEquals(focused, _window ?? Window.GetWindow(this));
-
-    private void OnThemeChanged(ApplicationTheme theme, Color accent) => ApplyChartTheme();
-
-    /// <summary>LiveCharts dibuja con Skia: los colores de texto del tema se le pasan explícitamente.</summary>
-    private void ApplyChartTheme()
-    {
-        var text = ColorOf("TextFillColorPrimaryBrush", Colors.Black);
-        var background = ColorOf("SolidBackgroundFillColorQuarternaryBrush", Colors.White);
-        DistributionChart.LegendTextPaint = new SolidColorPaint(ToSk(text));
-        DistributionChart.TooltipTextPaint = new SolidColorPaint(ToSk(text));
-        DistributionChart.TooltipBackgroundPaint = new SolidColorPaint(ToSk(background));
-    }
-
-    private Color ColorOf(string key, Color fallback) =>
-        TryFindResource(key) is SolidColorBrush b ? b.Color : fallback;
-
-    private static SKColor ToSk(Color c) => new(c.R, c.G, c.B, c.A);
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using StandFlow.Application.Settings;
 using StandFlow.Domain.Entities;
 
 namespace StandFlow.Infrastructure.Persistence;
@@ -37,6 +38,7 @@ public class StandFlowDbContext(DbContextOptions<StandFlowDbContext> options) : 
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.DisplayName).IsRequired().HasMaxLength(GreetingName.MaxLength);
             e.HasData(new UserSettings { Id = 1, ActiveProfileId = Seed.ModerateId });
         });
 

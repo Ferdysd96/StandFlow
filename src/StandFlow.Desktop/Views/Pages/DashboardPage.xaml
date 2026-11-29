@@ -19,43 +19,24 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <sys:Int32 x:Key="FiveMinutes">5</sys:Int32>
 
-        <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="20" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-
-        <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-        </Style>
-
-        <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <Style x:Key="Value" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-
-        <Style x:Key="ActionButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <!-- Botón de texto compacto para las acciones secundarias bajo el anillo. -->
+        <Style x:Key="SmallAction" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
             <Setter Property="Margin" Value="0,0,8,8" />
-            <Setter Property="MinWidth" Value="96" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Border.CornerRadius" Value="10" />
         </Style>
 
-        <Style x:Key="Swatch" TargetType="Ellipse">
-            <Setter Property="Width" Value="10" />
-            <Setter Property="Height" Value="10" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+        <!-- Encabezado de tarjeta: icono + título. -->
+        <Style x:Key="CardIcon" TargetType="ui:SymbolIcon">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Margin" Value="0,0,10,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="Tile" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,12,10,12" />
         </Style>
     </Page.Resources>
 
@@ -66,7 +47,7 @@
         </Grid.RowDefinitions>
 
         <!-- Avisos -->
-        <StackPanel Grid.Row="0" Margin="24,16,24,0" MaxWidth="1000" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Row="0" Margin="28,16,28,0" MaxWidth="1100" HorizontalAlignment="Stretch">
             <ui:InfoBar Margin="0,0,0,8"
                         Severity="Error"
                         IsClosable="True"
@@ -148,330 +129,481 @@
         </StackPanel>
 
         <!-- No enfocable: ScrollViewer consume las flechas (también Ctrl+→) y anularía el atajo de la página. -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,8,24,12" Focusable="False">
-            <StackPanel MaxWidth="1000">
-                <TextBlock Text="{Binding Title}"
-                           Margin="0,0,0,16"
-                           FontSize="28"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,8,28,12" Focusable="False">
+            <StackPanel MaxWidth="1100">
 
-                <!-- Sin jornada -->
-                <Border Style="{StaticResource CardBorder}"
-                        Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel HorizontalAlignment="Center" Margin="0,16">
-                        <ui:SymbolIcon Symbol="Timer24" FontSize="48" HorizontalAlignment="Center"
-                                       Foreground="{StaticResource SittingBrush}" />
-                        <TextBlock Margin="0,12,0,4"
-                                   HorizontalAlignment="Center"
-                                   Text="{x:Static res:Strings.DashboardIdleTitle}"
-                                   FontSize="22" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock HorizontalAlignment="Center"
-                                   Text="{x:Static res:Strings.DashboardIdleHint}"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <StackPanel Margin="0,20,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0"
-                                       Text="{x:Static res:Strings.DashboardInitialActivity}" />
-                            <ComboBox Width="180"
-                                      ItemsSource="{Binding InitialActivities}"
-                                      SelectedItem="{Binding SelectedInitialActivity}"
-                                      DisplayMemberPath="Label"
-                                      AutomationProperties.Name="{x:Static res:Strings.DashboardInitialActivity}" />
-                        </StackPanel>
-                        <ui:Button Margin="0,20,0,0"
-                                   HorizontalAlignment="Center"
-                                   Padding="32,12"
-                                   FontSize="18"
-                                   Appearance="Primary"
-                                   Content="{x:Static res:Strings.DashboardStartDay}"
-                                   Command="{Binding StartDayCommand}"
-                                   AutomationProperties.Name="{x:Static res:Strings.DashboardStartDay}">
-                            <ui:Button.Icon>
-                                <ui:SymbolIcon Symbol="Play24" />
-                            </ui:Button.Icon>
-                        </ui:Button>
+                <!-- Encabezado: saludo y rutina activa -->
+                <Grid Margin="0,4,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource PageTitle}" FontSize="28" Text="{Binding Greeting}" />
+                        <TextBlock Style="{StaticResource PageSubtitle}" Text="{x:Static res:Strings.DashboardSubtitle}" />
                     </StackPanel>
-                </Border>
+                    <ui:Button Grid.Column="1"
+                               VerticalAlignment="Top"
+                               Command="{Binding OpenRoutinesCommand}"
+                               AutomationProperties.Name="{Binding RoutineText}">
+                        <ui:Button.Style>
+                            <!-- Oculto hasta que se conoce el nombre de la rutina activa. -->
+                            <Style TargetType="ui:Button" BasedOn="{StaticResource PillButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RoutineText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="TaskListLtr24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{Binding RoutineText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            <ui:SymbolIcon Symbol="ChevronDown16" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </ui:Button>
+                </Grid>
 
-                <!-- Jornada en curso -->
-                <Border Style="{StaticResource CardBorder}"
-                        Visibility="{Binding HasDay, Converter={StaticResource BoolToVisibility}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.1*" />
+                    </Grid.ColumnDefinitions>
 
-                        <ctl:CircularTimer Grid.Column="0"
-                                           Width="220" Height="220"
-                                           Margin="0,0,32,0"
-                                           VerticalAlignment="Top"
-                                           Progress="{Binding Progress}"
-                                           RingBrush="{Binding ActivityBrush}"
-                                           TrackBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                           CaptionBrush="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Thickness="14"
-                                           CenterText="{Binding RemainingText}"
-                                           Caption="{Binding TimerCaption}"
-                                           AutomationProperties.Name="{Binding TimerAutomationName}"
-                                           AutomationProperties.LiveSetting="Off" />
+                    <!-- ===== Columna izquierda ===== -->
+                    <StackPanel Grid.Column="0">
 
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding StateText}" Style="{StaticResource Label}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <TextBlock Style="{StaticResource Label}" FontSize="18"
-                                           Text="{x:Static res:Strings.DashboardActivityLabel}" />
-                                <TextBlock Style="{StaticResource Label}" FontSize="18" Text=": " />
-                                <TextBlock Text="{Binding CurrentActivityText}"
-                                           FontSize="26" FontWeight="Bold"
-                                           Foreground="{Binding ActivityBrush}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,2,0,16">
-                                <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.DashboardNextLabel}" />
-                                <TextBlock Style="{StaticResource Label}" Text=": " />
-                                <TextBlock Text="{Binding NextActivityText}"
+                        <!-- Sin jornada -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel HorizontalAlignment="Center" Margin="0,20">
+                                <Border Style="{StaticResource IconTile}" Width="64" Height="64" CornerRadius="18"
+                                        HorizontalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Timer24" FontSize="34" Foreground="{StaticResource StandingBrush}" />
+                                </Border>
+                                <TextBlock Margin="0,16,0,4"
+                                           HorizontalAlignment="Center"
+                                           Text="{x:Static res:Strings.DashboardIdleTitle}"
+                                           FontSize="20" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            </StackPanel>
-
-                            <WrapPanel>
-                                <ui:Button Content="{x:Static res:Strings.ActionPause}"
-                                           Command="{Binding PauseCommand}"
-                                           AutomationProperties.Name="{x:Static res:Strings.ActionPause}">
-                                    <ui:Button.Style>
-                                        <Style TargetType="ui:Button" BasedOn="{StaticResource ActionButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ui:Button.Style>
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="Pause24" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Appearance="Primary"
-                                           Content="{x:Static res:Strings.ActionResume}"
-                                           Command="{Binding ResumeCommand}"
-                                           Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}"
-                                           AutomationProperties.Name="{x:Static res:Strings.ActionResume}">
+                                <TextBlock HorizontalAlignment="Center"
+                                           Text="{x:Static res:Strings.DashboardIdleHint}"
+                                           TextWrapping="Wrap" TextAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Margin="0,22,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Style="{StaticResource Label}" Margin="0,0,12,0"
+                                               Text="{x:Static res:Strings.DashboardInitialActivity}" />
+                                    <ComboBox Width="170"
+                                              ItemsSource="{Binding InitialActivities}"
+                                              SelectedItem="{Binding SelectedInitialActivity}"
+                                              DisplayMemberPath="Label"
+                                              AutomationProperties.Name="{x:Static res:Strings.DashboardInitialActivity}" />
+                                </StackPanel>
+                                <ui:Button Style="{StaticResource StartButton}"
+                                           Margin="0,22,0,0"
+                                           HorizontalAlignment="Center"
+                                           Content="{x:Static res:Strings.DashboardStartDay}"
+                                           Command="{Binding StartDayCommand}"
+                                           AutomationProperties.Name="{x:Static res:Strings.DashboardStartDay}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="Play24" />
                                     </ui:Button.Icon>
                                 </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActionSkip}"
-                                           Command="{Binding SkipCommand}"
-                                           AutomationProperties.Name="{x:Static res:Strings.ActionSkip}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="Next24" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActionExtend5}"
-                                           Command="{Binding ExtendCommand}"
-                                           CommandParameter="{StaticResource FiveMinutes}"
-                                           AutomationProperties.Name="{x:Static res:Strings.ActionExtend5}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="AddCircle24" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActionReset}"
-                                           Command="{Binding ResetCommand}"
-                                           AutomationProperties.Name="{x:Static res:Strings.ActionReset}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="ArrowCounterclockwise24" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                            </WrapPanel>
-
-                            <TextBlock Style="{StaticResource Label}" Margin="0,8,0,6"
-                                       Text="{x:Static res:Strings.DashboardSwitchToLabel}" />
-                            <WrapPanel>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActivitySitting}"
-                                           Command="{Binding SwitchToCommand}"
-                                           CommandParameter="{x:Static dom:ActivityType.Sitting}"
-                                           AutomationProperties.Name="{Binding SwitchToSittingName}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource SittingBrush}" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActivityStanding}"
-                                           Command="{Binding SwitchToCommand}"
-                                           CommandParameter="{x:Static dom:ActivityType.Standing}"
-                                           AutomationProperties.Name="{Binding SwitchToStandingName}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource StandingBrush}" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                                <ui:Button Style="{StaticResource ActionButton}"
-                                           Content="{x:Static res:Strings.ActivityMovement}"
-                                           Command="{Binding SwitchToCommand}"
-                                           CommandParameter="{x:Static dom:ActivityType.Movement}"
-                                           ToolTip="{Binding MovementTooltip}"
-                                           ToolTipService.ShowOnDisabled="True"
-                                           AutomationProperties.Name="{Binding SwitchToMovementName}"
-                                           AutomationProperties.HelpText="{Binding MovementTooltip}">
-                                    <ui:Button.Icon>
-                                        <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource MovementBrush}" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                            </WrapPanel>
-
-                            <TextBlock Margin="0,8,0,0"
-                                       FontSize="12"
-                                       Text="{x:Static res:Strings.DashboardShortcutsHint}"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <!-- Hoy y objetivo -->
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.TodayHeader}" />
-                        <UniformGrid Columns="3">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.ActivitySitting}" />
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Value}" Text="{Binding TodaySittingText}" />
                             </StackPanel>
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.ActivityStanding}" />
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Value}" Text="{Binding TodayStandingText}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.ActivityMovement}" />
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource Value}" Text="{Binding TodayMovementText}" />
-                            </StackPanel>
-                        </UniformGrid>
+                        </Border>
 
-                        <Grid Margin="0,16,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Style="{StaticResource Label}" Margin="0,0,12,0"
-                                       Text="{x:Static res:Strings.GoalHeader}" />
-                            <ProgressBar Grid.Column="1"
-                                         Height="8"
-                                         VerticalAlignment="Center"
-                                         Minimum="0" Maximum="1"
-                                         Value="{Binding GoalProgress, Mode=OneWay}"
-                                         Foreground="{StaticResource StandingBrush}"
-                                         Visibility="{Binding HasGoal, Converter={StaticResource BoolToVisibility}}"
-                                         AutomationProperties.Name="{Binding GoalText}" />
-                            <TextBlock Grid.Column="2" Margin="12,0,0,0"
-                                       Text="{Binding GoalText}"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        </Grid>
+                        <!-- Jornada en curso -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Padding="24,26,24,20"
+                                Visibility="{Binding HasDay, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <Grid Width="270" Height="270" HorizontalAlignment="Center">
+                                    <ctl:CircularTimer Progress="{Binding Progress}"
+                                                       RingBrush="{Binding ActivityBrush}"
+                                                       TrackBrush="{DynamicResource SfTrackBrush}"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                       CaptionBrush="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       Thickness="14"
+                                                       AutomationProperties.Name="{Binding TimerAutomationName}"
+                                                       AutomationProperties.LiveSetting="Off" />
+                                    <!-- El texto se dibuja encima del anillo (no con CenterText) para poder mostrar el icono y colores propios. -->
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <ui:SymbolIcon Symbol="{Binding CurrentSymbol}" FontSize="38" HorizontalAlignment="Center"
+                                                       Foreground="{Binding ActivityBrush}" />
+                                        <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center"
+                                                   Text="{Binding CurrentActivityText}"
+                                                   FontSize="20" FontWeight="SemiBold"
+                                                   Foreground="{Binding ActivityBrush}" />
+                                        <TextBlock HorizontalAlignment="Center"
+                                                   Text="{Binding RemainingText}"
+                                                   FontSize="52" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock HorizontalAlignment="Center"
+                                                   Text="{Binding TimerCaption}"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Siguiente actividad -->
+                                <Border Style="{StaticResource TileBorder}"
+                                        Margin="0,6,0,0" Padding="14,7"
+                                        CornerRadius="16"
+                                        HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="{Binding NextSymbol}" FontSize="16" Margin="0,0,8,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{Binding NextBrush}" />
+                                        <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.DashboardNextLabel}" />
+                                        <TextBlock Style="{StaticResource Label}" Text=": " />
+                                        <TextBlock Text="{Binding NextActivityText}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Reiniciar · Pausar/Reanudar · Saltar -->
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                                    <ui:Button Style="{StaticResource RoundIconButton}"
+                                               Command="{Binding ResetCommand}"
+                                               ToolTip="{x:Static res:Strings.ActionReset}"
+                                               AutomationProperties.Name="{x:Static res:Strings.ActionReset}">
+                                        <ui:SymbolIcon Symbol="ArrowCounterclockwise24" FontSize="20" />
+                                    </ui:Button>
+                                    <ui:Button Command="{Binding PauseCommand}"
+                                               ToolTip="{x:Static res:Strings.ActionPause}"
+                                               AutomationProperties.Name="{x:Static res:Strings.ActionPause}">
+                                        <ui:Button.Style>
+                                            <Style TargetType="ui:Button" BasedOn="{StaticResource BigPlayButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                        <ui:SymbolIcon Symbol="Pause24" FontSize="26" Filled="True" />
+                                    </ui:Button>
+                                    <ui:Button Style="{StaticResource BigPlayButton}"
+                                               Command="{Binding ResumeCommand}"
+                                               Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}"
+                                               ToolTip="{x:Static res:Strings.ActionResume}"
+                                               AutomationProperties.Name="{x:Static res:Strings.ActionResume}">
+                                        <ui:SymbolIcon Symbol="Play24" FontSize="26" Filled="True" />
+                                    </ui:Button>
+                                    <ui:Button Style="{StaticResource RoundIconButton}"
+                                               Command="{Binding SkipCommand}"
+                                               ToolTip="{x:Static res:Strings.ActionSkip}"
+                                               AutomationProperties.Name="{x:Static res:Strings.ActionSkip}">
+                                        <ui:SymbolIcon Symbol="Next24" FontSize="20" Filled="True" />
+                                    </ui:Button>
+                                </StackPanel>
+
+                                <!-- Cambiar a, +5 min y finalizar -->
+                                <Border Margin="0,20,0,0" Padding="0,14,0,0"
+                                        BorderThickness="0,1,0,0"
+                                        BorderBrush="{DynamicResource SfDividerBrush}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Margin="0,0,0,8"
+                                                   Text="{x:Static res:Strings.DashboardSwitchToLabel}" />
+                                        <WrapPanel>
+                                            <ui:Button Style="{StaticResource SmallAction}"
+                                                       Content="{x:Static res:Strings.ActivitySitting}"
+                                                       Command="{Binding SwitchToCommand}"
+                                                       CommandParameter="{x:Static dom:ActivityType.Sitting}"
+                                                       AutomationProperties.Name="{Binding SwitchToSittingName}">
+                                                <ui:Button.Icon>
+                                                    <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource SittingBrush}" />
+                                                </ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Style="{StaticResource SmallAction}"
+                                                       Content="{x:Static res:Strings.ActivityStanding}"
+                                                       Command="{Binding SwitchToCommand}"
+                                                       CommandParameter="{x:Static dom:ActivityType.Standing}"
+                                                       AutomationProperties.Name="{Binding SwitchToStandingName}">
+                                                <ui:Button.Icon>
+                                                    <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource StandingBrush}" />
+                                                </ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Style="{StaticResource SmallAction}"
+                                                       Content="{x:Static res:Strings.ActivityMovement}"
+                                                       Command="{Binding SwitchToCommand}"
+                                                       CommandParameter="{x:Static dom:ActivityType.Movement}"
+                                                       ToolTip="{Binding MovementTooltip}"
+                                                       ToolTipService.ShowOnDisabled="True"
+                                                       AutomationProperties.Name="{Binding SwitchToMovementName}"
+                                                       AutomationProperties.HelpText="{Binding MovementTooltip}">
+                                                <ui:Button.Icon>
+                                                    <ui:SymbolIcon Symbol="Circle24" Filled="True" Foreground="{StaticResource MovementBrush}" />
+                                                </ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Style="{StaticResource SmallAction}"
+                                                       Content="{x:Static res:Strings.ActionExtend5}"
+                                                       Command="{Binding ExtendCommand}"
+                                                       CommandParameter="{StaticResource FiveMinutes}"
+                                                       AutomationProperties.Name="{x:Static res:Strings.ActionExtend5}">
+                                                <ui:Button.Icon>
+                                                    <ui:SymbolIcon Symbol="AddCircle24" />
+                                                </ui:Button.Icon>
+                                            </ui:Button>
+                                        </WrapPanel>
+
+                                        <Grid Margin="0,4,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                       Text="{x:Static res:Strings.DashboardShortcutsHint}"
+                                                       TextWrapping="Wrap" />
+                                            <ui:Button Grid.Column="1"
+                                                       Style="{StaticResource SmallAction}" Margin="0"
+                                                       Content="{x:Static res:Strings.ActionEndDay}"
+                                                       Command="{Binding EndDayCommand}"
+                                                       AutomationProperties.Name="{x:Static res:Strings.ActionEndDay}">
+                                                <ui:Button.Icon>
+                                                    <ui:SymbolIcon Symbol="Stop24" />
+                                                </ui:Button.Icon>
+                                            </ui:Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Progreso de la jornada (línea temporal) -->
+                        <Border Style="{StaticResource CardBorder}" Padding="20,16">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Style="{StaticResource CardIcon}" Symbol="DataBarVertical24"
+                                                       Foreground="{StaticResource SittingBrush}" />
+                                        <TextBlock Style="{StaticResource SectionTitle}" FontSize="14"
+                                                   Text="{x:Static res:Strings.DayProgressHeader}" />
+                                    </StackPanel>
+                                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Style="{StaticResource Label}"
+                                               Text="{Binding TimelineSpanText}" />
+                                </Grid>
+                                <ctl:DayTimeline Margin="0,14,0,4"
+                                                 Blocks="{Binding TimelineBlocks}"
+                                                 WindowStart="{Binding TimelineStart}"
+                                                 WindowEnd="{Binding TimelineEnd}"
+                                                 TrackBrush="{DynamicResource SfTrackBrush}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.TimelineHeader}" />
+                                <Grid>
+                                    <TextBlock HorizontalAlignment="Left" Style="{StaticResource Muted}"
+                                               Text="{Binding TimelineStartText}" />
+                                    <TextBlock HorizontalAlignment="Right" Style="{StaticResource Muted}"
+                                               Text="{Binding TimelineEndText}" />
+                                </Grid>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{x:Static res:Strings.ActivitySitting}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{x:Static res:Strings.ActivityStanding}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{x:Static res:Strings.ActivityMovement}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource PausedBrush}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{x:Static res:Strings.TimelinePause}" />
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
 
-                <!-- Distribución y línea temporal -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="3*" />
-                    </Grid.ColumnDefinitions>
+                    <!-- ===== Columna derecha ===== -->
+                    <StackPanel Grid.Column="2">
 
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.DistributionHeader}" />
-                            <Grid Height="200">
-                                <lvc:PieChart x:Name="DistributionChart"
-                                              Series="{Binding DistributionSeries}"
-                                              LegendPosition="Right"
-                                              InitialRotation="-90"
-                                              Background="Transparent"
-                                              AutomationProperties.Name="{x:Static res:Strings.DistributionHeader}"
-                                              Visibility="{Binding HasActivityToday, Converter={StaticResource BoolToVisibility}}" />
-                                <TextBlock Text="{x:Static res:Strings.NoActivityToday}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           TextWrapping="Wrap" TextAlignment="Center"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasActivityToday}" Value="True">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                        <!-- Resumen del día -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <ui:SymbolIcon Style="{StaticResource CardIcon}" Symbol="CalendarLtr24"
+                                                   Foreground="{StaticResource SittingBrush}" />
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.SummaryHeader}" />
+                                </StackPanel>
+                                <UniformGrid Columns="3">
+                                    <Border Style="{StaticResource Tile}" Margin="0,0,10,0"
+                                            Background="{DynamicResource SfSittingTileBrush}"
+                                            BorderBrush="{DynamicResource SfSittingTileBorderBrush}"
+                                            AutomationProperties.Name="{x:Static res:Strings.ActivitySitting}">
+                                        <StackPanel>
+                                            <ui:SymbolIcon Symbol="Laptop24" FontSize="22" HorizontalAlignment="Left"
+                                                           Foreground="{StaticResource SittingBrush}" />
+                                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Label}" HorizontalAlignment="Left"
+                                                       Text="{x:Static res:Strings.ActivitySitting}" />
+                                            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding TodaySittingText}" />
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding SittingShareText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Tile}" Margin="0,0,10,0"
+                                            Background="{DynamicResource SfStandingTileBrush}"
+                                            BorderBrush="{DynamicResource SfStandingTileBorderBrush}"
+                                            AutomationProperties.Name="{x:Static res:Strings.ActivityStanding}">
+                                        <StackPanel>
+                                            <ui:SymbolIcon Symbol="Accessibility24" FontSize="22" HorizontalAlignment="Left"
+                                                           Foreground="{StaticResource StandingBrush}" />
+                                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Label}" HorizontalAlignment="Left"
+                                                       Text="{x:Static res:Strings.ActivityStanding}" />
+                                            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding TodayStandingText}" />
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding StandingShareText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Tile}"
+                                            Background="{DynamicResource SfMovementTileBrush}"
+                                            BorderBrush="{DynamicResource SfMovementTileBorderBrush}"
+                                            AutomationProperties.Name="{x:Static res:Strings.ActivityMovement}">
+                                        <StackPanel>
+                                            <ui:SymbolIcon Symbol="PersonWalking24" FontSize="22" HorizontalAlignment="Left"
+                                                           Foreground="{StaticResource MovementBrush}" />
+                                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Label}" HorizontalAlignment="Left"
+                                                       Text="{x:Static res:Strings.ActivityMovement}" />
+                                            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding TodayMovementText}" />
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding MovementShareText}" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.TimelineHeader}" />
-                            <ctl:DayTimeline Margin="0,24,0,4"
-                                             Blocks="{Binding TimelineBlocks}"
-                                             WindowStart="{Binding TimelineStart}"
-                                             WindowEnd="{Binding TimelineEnd}"
-                                             TrackBrush="{DynamicResource ControlFillColorSecondaryBrush}"
-                                             AutomationProperties.Name="{x:Static res:Strings.TimelineHeader}" />
-                            <Grid>
-                                <TextBlock HorizontalAlignment="Left" FontSize="12"
-                                           Text="{Binding TimelineStartText}"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock HorizontalAlignment="Right" FontSize="12"
-                                           Text="{Binding TimelineEndText}"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            </Grid>
-                            <WrapPanel Margin="0,16,0,0">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{x:Static res:Strings.ActivitySitting}" />
+                        <!-- Objetivos del día: pie siempre; movimiento solo si hay un objetivo configurado. -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Style="{StaticResource CardIcon}" Symbol="TargetArrow24"
+                                                       Foreground="{StaticResource StandingBrush}" />
+                                        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.GoalHeader}" />
+                                    </StackPanel>
+                                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{StaticResource StandingBrush}"
+                                               Text="{Binding GoalPercentText}" />
+                                </Grid>
+                                <ProgressBar Style="{StaticResource SfProgressBar}"
+                                             Margin="0,14,0,8"
+                                             Value="{Binding GoalProgress, Mode=OneWay}"
+                                             Foreground="{StaticResource StandingBrush}"
+                                             Visibility="{Binding HasGoal, Converter={StaticResource BoolToVisibility}}"
+                                             AutomationProperties.Name="{Binding GoalText}" />
+                                <TextBlock Style="{StaticResource Label}" Margin="0,8,0,0" Text="{Binding GoalDetailText}" />
+
+                                <StackPanel Margin="0,18,0,0"
+                                            Visibility="{Binding HasMovementGoal, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource Label}"
+                                                   Text="{x:Static res:Strings.GoalMovementHeader}" />
+                                        <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource MovementBrush}"
+                                                   Text="{Binding MovementGoalPercentText}" />
+                                    </Grid>
+                                    <ProgressBar Style="{StaticResource SfProgressBar}"
+                                                 Margin="0,8,0,8"
+                                                 Height="8"
+                                                 Value="{Binding MovementGoalProgress, Mode=OneWay}"
+                                                 Foreground="{StaticResource MovementBrush}"
+                                                 AutomationProperties.Name="{Binding MovementGoalText}" />
+                                    <TextBlock Style="{StaticResource Label}" Text="{Binding MovementGoalDetailText}" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{x:Static res:Strings.ActivityStanding}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Próximas actividades -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Visibility="{Binding HasDay, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <ui:SymbolIcon Style="{StaticResource CardIcon}" Symbol="TextBulletListLtr24"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.UpcomingHeader}" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{x:Static res:Strings.ActivityMovement}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource PausedBrush}" />
-                                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="{x:Static res:Strings.TimelinePause}" />
-                                </StackPanel>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
+
+                                <!-- Actual -->
+                                <Grid Height="46">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle Width="2" Margin="0,23,0,0" HorizontalAlignment="Center"
+                                               Fill="{DynamicResource SfTrackBrush}" />
+                                    <Ellipse Width="12" Height="12" HorizontalAlignment="Center"
+                                             Stroke="{DynamicResource SfCardBrush}" StrokeThickness="2"
+                                             Fill="{Binding ActivityBrush}" />
+                                    <Border Grid.Column="1" CornerRadius="10" Padding="12,0"
+                                            Background="{DynamicResource SfAccentTintBrush}"
+                                            BorderBrush="{DynamicResource SfAccentTintBorderBrush}"
+                                            BorderThickness="1">
+                                        <DockPanel VerticalAlignment="Center">
+                                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                       Style="{StaticResource Label}">
+                                                <Run Text="{Binding RemainingText, Mode=OneWay}" /><Run Text=" " /><Run Text="{x:Static res:Strings.UpcomingRemainingSuffix}" />
+                                            </TextBlock>
+                                            <ui:SymbolIcon Symbol="{Binding CurrentSymbol}" FontSize="20" Margin="0,0,10,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{Binding ActivityBrush}" />
+                                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                                <Run Text="{Binding CurrentActivityText, Mode=OneWay}" /><Run Text=" " /><Run Text="{x:Static res:Strings.UpcomingCurrentSuffix}"
+                                                                                                                              Foreground="{StaticResource StandingBrush}" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding UpcomingActivities}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:UpcomingItem}">
+                                            <Grid Height="46">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Rectangle Width="2" HorizontalAlignment="Center"
+                                                           Fill="{DynamicResource SfTrackBrush}">
+                                                    <Rectangle.Style>
+                                                        <Style TargetType="Rectangle">
+                                                            <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLast}" Value="True">
+                                                                    <Setter Property="VerticalAlignment" Value="Top" />
+                                                                    <Setter Property="Height" Value="23" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Rectangle.Style>
+                                                </Rectangle>
+                                                <Ellipse Width="12" Height="12" HorizontalAlignment="Center"
+                                                         Stroke="{DynamicResource SfCardBrush}" StrokeThickness="2"
+                                                         Fill="{DynamicResource SfTrackBrush}" />
+                                                <DockPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                               Style="{StaticResource Label}"
+                                                               Text="{Binding DurationText}" />
+                                                    <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="20" Margin="0,0,10,0"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{Binding Brush}" />
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Text="{Binding Name}"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                </DockPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Grid>
-
-                <ui:Button HorizontalAlignment="Left"
-                           Margin="0,4,0,0"
-                           Content="{x:Static res:Strings.ActionEndDay}"
-                           Command="{Binding EndDayCommand}"
-                           Visibility="{Binding HasDay, Converter={StaticResource BoolToVisibility}}"
-                           AutomationProperties.Name="{x:Static res:Strings.ActionEndDay}">
-                    <ui:Button.Icon>
-                        <ui:SymbolIcon Symbol="Stop24" />
-                    </ui:Button.Icon>
-                </ui:Button>
             </StackPanel>
         </ScrollViewer>
     </Grid>

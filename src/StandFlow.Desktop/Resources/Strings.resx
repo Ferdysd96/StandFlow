@@ -16,7 +16,7 @@
     <value>StandFlow</value>
   </data>
   <data name="NavDashboard" xml:space="preserve">
-    <value>Dashboard</value>
+    <value>Inicio</value>
   </data>
   <data name="NavRoutines" xml:space="preserve">
     <value>Rutinas</value>
@@ -34,16 +34,16 @@
     <value>Actividad en curso, tiempo restante y progreso de la jornada.</value>
   </data>
   <data name="RoutinesDescription" xml:space="preserve">
-    <value>Perfiles de rutina, días laborales, horario y objetivos diarios.</value>
+    <value>Crea, personaliza y administra tus perfiles de trabajo y pausas.</value>
   </data>
   <data name="StatisticsDescription" xml:space="preserve">
-    <value>Tiempo sentado, de pie y en movimiento por período.</value>
+    <value>Analiza tu actividad, progreso y cumplimiento de objetivos.</value>
   </data>
   <data name="HistoryDescription" xml:space="preserve">
-    <value>Segmentos registrados por rango de fechas.</value>
+    <value>Registro de tus sesiones de actividad.</value>
   </data>
   <data name="SettingsDescription" xml:space="preserve">
-    <value>Tema, notificaciones, inactividad, inicio con Windows y bandeja del sistema.</value>
+    <value>Configura el comportamiento, las notificaciones y la experiencia de StandFlow.</value>
   </data>
   <data name="TrayIdle" xml:space="preserve">
     <value>Sin jornada en curso</value>
@@ -206,7 +206,7 @@ Detalles en:
     <value>¿Eliminar el perfil «{0}»? Esta acción no se puede deshacer.</value>
   </data>
   <data name="ScheduleHeader" xml:space="preserve">
-    <value>Horario</value>
+    <value>Jornada laboral</value>
   </data>
   <data name="ScheduleDays" xml:space="preserve">
     <value>Días laborales</value>
@@ -455,13 +455,13 @@ Detalles en:
     <value>recuperación</value>
   </data>
   <data name="CaptionRemaining" xml:space="preserve">
-    <value>restante</value>
+    <value>Tiempo restante</value>
   </data>
   <data name="CaptionOvertime" xml:space="preserve">
-    <value>sobretiempo</value>
+    <value>Sobretiempo</value>
   </data>
   <data name="CaptionPaused" xml:space="preserve">
-    <value>en pausa</value>
+    <value>En pausa</value>
   </data>
   <data name="ActionPause" xml:space="preserve">
     <value>Pausar</value>
@@ -500,13 +500,16 @@ Detalles en:
     <value>{0}:{1:00}</value>
   </data>
   <data name="GoalHeader" xml:space="preserve">
-    <value>Objetivo de pie</value>
+    <value>Objetivo diario de pie</value>
   </data>
   <data name="GoalFormat" xml:space="preserve">
     <value>{0} / {1} min</value>
   </data>
   <data name="GoalNone" xml:space="preserve">
     <value>Sin objetivo de pie configurado</value>
+  </data>
+  <data name="GoalMovementHeader" xml:space="preserve">
+    <value>Objetivo de movimiento</value>
   </data>
   <data name="DistributionHeader" xml:space="preserve">
     <value>Distribución</value>
@@ -611,7 +614,7 @@ Detalles en:
     <value>Minutos de pie por día</value>
   </data>
   <data name="ChartGoalLine" xml:space="preserve">
-    <value>Objetivo de pie</value>
+    <value>Objetivo diario de pie</value>
   </data>
   <data name="ChartMinutesAxis" xml:space="preserve">
     <value>Minutos</value>
@@ -775,6 +778,9 @@ Detalles en:
   <data name="EditErrorOverlaps" xml:space="preserve">
     <value>Se solapa con otra actividad registrada</value>
   </data>
+  <data name="EditErrorEndInFuture" xml:space="preserve">
+    <value>La hora de fin no puede estar en el futuro</value>
+  </data>
   <data name="HistoryDeleteTitle" xml:space="preserve">
     <value>Eliminar registro</value>
   </data>
@@ -792,5 +798,89 @@ Detalles en:
   </data>
   <data name="EditedNotice" xml:space="preserve">
     <value>Registro actualizado.</value>
+  </data>
+  <data name="AppTagline" xml:space="preserve">
+    <value>Standing Desk Manager</value>
+  </data>
+  <data name="ShellSessionActive" xml:space="preserve">
+    <value>Jornada activa</value>
+  </data>
+  <data name="ShellSessionNone" xml:space="preserve">
+    <value>Sin jornada activa</value>
+  </data>
+  <data name="DashboardGreetingFormat" xml:space="preserve">
+    <value>Hola, {0}</value>
+  </data>
+  <data name="DashboardSubtitle" xml:space="preserve">
+    <value>Mantén el equilibrio, muévete y cuida tu salud.</value>
+  </data>
+  <data name="RoutinePillFormat" xml:space="preserve">
+    <value>Rutina: {0}</value>
+  </data>
+  <data name="SummaryHeader" xml:space="preserve">
+    <value>Resumen del día</value>
+  </data>
+  <data name="ShareOfTimeFormat" xml:space="preserve">
+    <value>{0}% del tiempo</value>
+  </data>
+  <data name="UpcomingHeader" xml:space="preserve">
+    <value>Próximas actividades</value>
+  </data>
+  <data name="UpcomingCurrentSuffix" xml:space="preserve">
+    <value>(actual)</value>
+  </data>
+  <data name="UpcomingRemainingSuffix" xml:space="preserve">
+    <value>restantes</value>
+  </data>
+  <data name="DayProgressHeader" xml:space="preserve">
+    <value>Progreso de la jornada</value>
+  </data>
+  <data name="DurationLongHoursFormat" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="GoalDetailFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="ScheduleHint" xml:space="preserve">
+    <value>Define tu horario de trabajo.</value>
+  </data>
+  <data name="GoalsHint" xml:space="preserve">
+    <value>Establece tu meta de tiempo de pie y de movimiento al día.</value>
+  </data>
+  <data name="SettingsAppearanceHint" xml:space="preserve">
+    <value>Personaliza la apariencia de la aplicación.</value>
+  </data>
+  <data name="SettingsNotificationsHint" xml:space="preserve">
+    <value>Recibe recordatorios para cambiar de postura.</value>
+  </data>
+  <data name="SettingsSoundHint" xml:space="preserve">
+    <value>Reproduce un sonido junto con las notificaciones.</value>
+  </data>
+  <data name="SettingsInactivityHint" xml:space="preserve">
+    <value>Pausa automáticamente si no se detecta actividad del teclado o del mouse.</value>
+  </data>
+  <data name="SettingsSystemHint" xml:space="preserve">
+    <value>Cómo se integra StandFlow con Windows.</value>
+  </data>
+  <data name="SettingsProfileHeader" xml:space="preserve">
+    <value>Perfil</value>
+  </data>
+  <data name="SettingsProfileHint" xml:space="preserve">
+    <value>Cómo te saluda StandFlow al abrir la aplicación.</value>
+  </data>
+  <data name="SettingsDisplayName" xml:space="preserve">
+    <value>Nombre para el saludo</value>
+  </data>
+  <data name="SettingsDisplayNameHint" xml:space="preserve">
+    <value>Déjalo vacío para usar tu nombre de usuario de Windows.</value>
+  </data>
+  <data name="SettingsDataHint" xml:space="preserve">
+    <value>Dónde se guardan tus datos y registros.</value>
+  </data>
+  <data name="HistoryRecordsHeader" xml:space="preserve">
+    <value>Registros</value>
+  </data>
+  <data name="StatsTopHeader" xml:space="preserve">
+    <value>Resumen del período</value>
   </data>
 </root>

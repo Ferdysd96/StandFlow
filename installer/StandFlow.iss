@@ -40,13 +40,16 @@ WizardStyle=modern
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
+Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"
 Name: "autostart"; Description: "Iniciar StandFlow con Windows"; GroupDescription: "Opciones adicionales:"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
+; El icono (logo) viene incrustado en StandFlow.exe (ApplicationIcon).
 Name: "{userprograms}\StandFlow"; Filename: "{app}\StandFlow.exe"; AppUserModelID: "StandFlow.App"
+Name: "{userdesktop}\StandFlow"; Filename: "{app}\StandFlow.exe"; AppUserModelID: "StandFlow.App"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "StandFlow"; ValueData: """{app}\StandFlow.exe"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart

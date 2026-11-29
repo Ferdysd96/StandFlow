@@ -18,8 +18,8 @@ namespace StandFlow.Desktop.Controls;
 /// </summary>
 public sealed class DayTimeline : FrameworkElement
 {
-    private const double BarHeight = 24;
-    private const double Radius = 4;
+    private const double BarHeight = 14;
+    private const double Radius = 7;
 
     public static readonly DependencyProperty BlocksProperty = DependencyProperty.Register(
         nameof(Blocks), typeof(IReadOnlyList<TimelineBlock>), typeof(DayTimeline),

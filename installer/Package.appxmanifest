@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifiesto del paquete MSIX (solo se usa con -p:StorePackage=true; ver StandFlow.Desktop.csproj).
+
+  ANTES DE SUBIR A PARTNER CENTER reemplaza los marcadores con los valores de la sección
+  "Identidad del producto" (Product identity) de tu app reservada:
+    - Identity Name            -> "Package/Identity/Name"
+    - Identity Publisher       -> "Package/Identity/Publisher" (empieza con CN=)
+    - PublisherDisplayName     -> "Package/Properties/PublisherDisplayName"
+  Version debe tener 4 partes (a.b.c.d).
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         IgnorableNamespaces="uap rescap desktop">
+
+  <Identity Name="REEMPLAZAR-IDENTITY-NAME"
+            Publisher="CN=REEMPLAZAR-PUBLISHER"
+            Version="1.0.0.0"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>StandFlow</DisplayName>
+    <PublisherDisplayName>REEMPLAZAR-PUBLISHER-DISPLAY-NAME</PublisherDisplayName>
+    <Logo>Resources\Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="es" />
+  </Resources>
+
+  <Applications>
+    <Application Id="StandFlow"
+                 Executable="StandFlow.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="StandFlow"
+                          Description="Gestor de escritorio de pie: alterna sentado, de pie y movimiento durante la jornada."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Resources\Assets\Square150x150Logo.png"
+                          Square44x44Logo="Resources\Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Inicio con Windows: el usuario lo activa desde Configuración. Windows no lee la clave Run en apps empaquetadas. -->
+        <desktop:Extension Category="windows.startupTask"
+                           Executable="StandFlow.exe"
+                           EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="StandFlowStartup"
+                               Enabled="false"
+                               DisplayName="StandFlow" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

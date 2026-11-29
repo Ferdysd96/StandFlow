@@ -5,32 +5,62 @@
                  xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
                  xmlns:pages="clr-namespace:StandFlow.Desktop.Views.Pages"
                  Title="{x:Static res:Strings.AppName}"
-                 Width="1100"
-                 Height="720"
-                 MinWidth="900"
-                 MinHeight="600"
+                 Icon="pack://application:,,,/Resources/Assets/standflow.ico"
+                 Width="1140"
+                 Height="760"
+                 MinWidth="980"
+                 MinHeight="640"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
                  WindowCornerPreference="Round"
-                 Background="{DynamicResource ApplicationBackgroundBrush}">
+                 Background="{DynamicResource SfWindowBrush}">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </ui:FluentWindow.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0"
-                     Title="{x:Static res:Strings.AppName}"
-                     CloseWindowByDoubleClickOnIcon="False" />
+        <!-- Fondo de la barra lateral (ancho fijo, igual al del panel del menú). -->
+        <Border Grid.RowSpan="2"
+                Width="248"
+                HorizontalAlignment="Left"
+                Background="{DynamicResource SfSidebarBrush}"
+                BorderBrush="{DynamicResource SfSidebarBorderBrush}"
+                BorderThickness="0,0,1,0" />
 
         <ui:NavigationView x:Name="RootNavigation"
-                           Grid.Row="1"
+                           Grid.Row="0"
+                           Grid.RowSpan="2"
+                           Margin="0,32,0,0"
+                           Background="Transparent"
                            PaneDisplayMode="Left"
-                           OpenPaneLength="220"
+                           OpenPaneLength="248"
                            IsBackButtonVisible="Collapsed"
-                           IsPaneToggleVisible="True"
+                           IsPaneToggleVisible="False"
                            KeyboardNavigation.TabNavigation="Cycle">
+            <ui:NavigationView.PaneHeader>
+                <StackPanel Orientation="Horizontal" Margin="16,6,0,22">
+                    <Image Width="44"
+                           Height="44"
+                           Source="pack://application:,,,/Resources/Assets/logo.png"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="{x:Static res:Strings.AppName}" />
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static res:Strings.AppName}"
+                                   FontSize="19"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock Text="{x:Static res:Strings.AppTagline}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:NavigationView.PaneHeader>
+
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="{x:Static res:Strings.NavDashboard}"
                                        AutomationProperties.Name="{x:Static res:Strings.NavDashboard}"
@@ -64,8 +94,6 @@
                         <ui:SymbolIcon Symbol="History24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-            </ui:NavigationView.MenuItems>
-            <ui:NavigationView.FooterMenuItems>
                 <ui:NavigationViewItem Content="{x:Static res:Strings.NavSettings}"
                                        AutomationProperties.Name="{x:Static res:Strings.NavSettings}"
                                        TargetPageType="{x:Type pages:SettingsPage}"
@@ -74,8 +102,61 @@
                         <ui:SymbolIcon Symbol="Settings24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
-            </ui:NavigationView.FooterMenuItems>
+            </ui:NavigationView.MenuItems>
+
+            <!-- Estado de la jornada (DataContext = TrayViewModel, se asigna al cargar la ventana). -->
+            <ui:NavigationView.PaneFooter>
+                <Border x:Name="StatusCard"
+                        Margin="14,0,14,16"
+                        Padding="14,12"
+                        CornerRadius="12"
+                        BorderThickness="1"
+                        Background="{DynamicResource SfTileBrush}"
+                        BorderBrush="{DynamicResource SfTileBorderBrush}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Margin="0,1,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource PausedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasRemaining}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource StandingBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{x:Static res:Strings.ShellSessionNone}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasRemaining}" Value="True">
+                                                <Setter Property="Text" Value="{x:Static res:Strings.ShellSessionActive}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <TextBlock Margin="16,6,0,0"
+                                   Text="{Binding Header}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Margin="16,2,0,0"
+                                   Text="{Binding Remaining}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+            </ui:NavigationView.PaneFooter>
         </ui:NavigationView>
+
+        <ui:TitleBar Grid.Row="0"
+                     CloseWindowByDoubleClickOnIcon="False" />
 
         <ui:SnackbarPresenter x:Name="RootSnackbar"
                               Grid.Row="1"

@@ -194,6 +194,11 @@ namespace StandFlow.Infrastructure.Migrations
                     b.Property<int>("DailyStandingGoalMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("EarlyReminderMinutes")
                         .HasColumnType("INTEGER");
 
@@ -250,6 +255,7 @@ namespace StandFlow.Infrastructure.Migrations
                             ActiveProfileId = new Guid("a1b2c3d4-0003-4000-8000-000000000003"),
                             DailyMovementGoalMinutes = 0,
                             DailyStandingGoalMinutes = 120,
+                            DisplayName = "",
                             EarlyReminderMinutes = 1,
                             IdleAutoPause = true,
                             IdleThresholdMinutes = 5,

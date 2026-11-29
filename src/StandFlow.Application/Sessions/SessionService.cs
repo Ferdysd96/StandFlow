@@ -281,7 +281,9 @@ public sealed class SessionService : IAsyncDisposable
     /// <summary>
     /// Fin automático de jornada en <paramref name="atUtc"/>. Si el motor está en una pausa por suspensión se
     /// ignora: al reanudar, el motor termina la jornada en el instante de la suspensión si cambió la fecha
-    /// (Review Focus 1), en vez de cortarla a las 23:59:59.
+    /// (Review Focus 1), en vez de cortarla a las 23:59:59. Esa reanudación llega con el evento del sistema o, si
+    /// Windows no lo avisó, con el primer checkpoint tras <see cref="TimerEngine.SuspendResumeGrace"/>; por eso
+    /// ignorar el fin automático aquí nunca deja la jornada abierta indefinidamente.
     /// </summary>
     public Task AutoEndAsync(DateTimeOffset atUtc) => ExecuteAsync(e =>
         e.View is { State: TimerState.Paused, PauseReason: PauseReason.Suspend } ? [] : e.AutoEnd(atUtc));
@@ -319,14 +321,19 @@ public sealed class SessionService : IAsyncDisposable
 
     /// <summary>
     /// Acción de un toast. Confirmar, posponer y +5 min solo actúan si el toast es del segmento en curso:
-    /// un botón de un toast viejo se ignora (Review Focus 3).
+    /// un botón de un toast viejo se ignora (Review Focus 3). Si la sesión está en una pausa automática por
+    /// inactividad o bloqueo, la acción la reanuda antes de aplicarse (ver <see cref="ApplyToastAction"/>).
     /// </summary>
     public Task HandleActivationAsync(NotificationActivation a) => a.Action switch
     {
-        NotificationAction.Confirm => ExecuteAsync(e => IsCurrent(e, a) ? e.Confirm() : Stale(a)),
+        NotificationAction.Confirm => ExecuteAsync(e =>
+            IsCurrent(e, a) ? ApplyToastAction(e, a, x => x.Confirm()) : Stale(a)),
         NotificationAction.Snooze => ExecuteAsync(e =>
-            IsCurrent(e, a) ? e.Snooze(TimeSpan.FromMinutes(_settings.SnoozeMinutes)) : Stale(a)),
-        NotificationAction.Extend5 => ExecuteAsync(e => IsCurrent(e, a) ? e.Extend(TimeSpan.FromMinutes(5)) : Stale(a)),
+            IsCurrent(e, a)
+                ? ApplyToastAction(e, a, x => x.Snooze(TimeSpan.FromMinutes(_settings.SnoozeMinutes)))
+                : Stale(a)),
+        NotificationAction.Extend5 => ExecuteAsync(e =>
+            IsCurrent(e, a) ? ApplyToastAction(e, a, x => x.Extend(TimeSpan.FromMinutes(5))) : Stale(a)),
         NotificationAction.StartDay => StartDayAsync(ActivityType.Sitting),
         NotificationAction.EndDay => EndDayAsync(),
         NotificationAction.KeepWorking => KeepWorkingAsync(),
@@ -437,7 +444,15 @@ public sealed class SessionService : IAsyncDisposable
         {
             if (_closed || _engine is null) return;
             ran = true;
-            await CommitAsync(_engine.Tick(), exiting: false, CancellationToken.None).ConfigureAwait(false);
+            var wasSuspended = _engine.View is { State: TimerState.Paused, PauseReason: PauseReason.Suspend };
+            var fx = _engine.Tick();
+            if (wasSuspended && _engine.View is not { State: TimerState.Paused, PauseReason: PauseReason.Suspend })
+            {
+                // El timer corre, así que el equipo está despierto: Windows no avisó el despertar.
+                _logger.LogWarning("Pausa por suspensión resuelta por el checkpoint: no llegó el evento de reanudación.");
+            }
+
+            await CommitAsync(fx, exiting: false, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -648,7 +663,8 @@ public sealed class SessionService : IAsyncDisposable
         lock (_publishLock)
         {
             PublishLocked(new SessionSnapshotView(view, day.Sitting, day.Standing, day.Movement, goal,
-                records, false, _lastRecovery, computedAt));
+                records, false, _lastRecovery, computedAt,
+                MovementGoal: TimeSpan.FromMinutes(_settings.DailyMovementGoalMinutes)));
         }
 
         return goalMarked;
@@ -763,6 +779,33 @@ public sealed class SessionService : IAsyncDisposable
 
     private static bool IsCurrent(TimerEngine e, NotificationActivation a) =>
         a.SegmentId is { } id && e.View.SegmentId == id;
+
+    /// <summary>
+    /// Aplica el botón de un toast del segmento en curso. Pulsarlo prueba que el usuario está presente: si la sesión
+    /// está en una pausa automática por inactividad o bloqueo, se reanuda primero (el motor solo acepta estas
+    /// acciones contando y, sin esto, las descartaba en silencio). Una pausa manual (decisión explícita), de
+    /// suspensión o de cierre de la app no se toca y la acción se ignora con una línea de registro.
+    /// </summary>
+    private IReadOnlyList<EngineEffect> ApplyToastAction(
+        TimerEngine e, NotificationActivation a, Func<TimerEngine, IReadOnlyList<EngineEffect>> action)
+    {
+        var fx = new List<EngineEffect>();
+        if (e.View is { State: TimerState.Paused, PauseReason: { } reason } && reason is PauseReason.Idle or PauseReason.Lock)
+        {
+            _logger.LogInformation("Acción {Action} de un toast: se reanuda la pausa {Reason} (el usuario está presente).",
+                a.Action, reason);
+            fx.AddRange(e.Resume(reason));
+        }
+
+        fx.AddRange(action(e));
+        if (fx.Count == 0)
+        {
+            _logger.LogInformation("Acción {Action} de un toast ignorada: la sesión está en {State}.",
+                a.Action, e.View.State);
+        }
+
+        return fx;
+    }
 
     private IReadOnlyList<EngineEffect> Stale(NotificationActivation a)
     {

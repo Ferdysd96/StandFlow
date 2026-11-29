@@ -4,16 +4,14 @@ using System.Windows.Threading;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore;
-using LiveChartsCore.Defaults;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
 using Microsoft.Extensions.Logging;
-using SkiaSharp;
 
+using StandFlow.Application.Profiles;
+using StandFlow.Application.Settings;
 using StandFlow.Application.Sessions;
 using StandFlow.Desktop.Resources;
 using StandFlow.Desktop.Services;
+using StandFlow.Desktop.Views.Pages;
 using StandFlow.Domain;
 using StandFlow.Domain.Statistics;
 using StandFlow.Domain.Time;
@@ -25,7 +23,7 @@ namespace StandFlow.Desktop.ViewModels;
 /// Dashboard (§7). <see cref="SessionService.Current"/> solo se reconstruye en comandos y checkpoints (≤ 60 s), así que
 /// el reloj se extrapola: mientras corre (Running o AwaitingConfirmation) el activo mostrado es el de la vista más el
 /// tiempo monotónico transcurrido desde que se observó. El reloj se refresca cada 1 s solo con la página visible;
-/// totales, dona y línea temporal se recalculan en cada <see cref="SessionService.Changed"/> y cada 30 s.
+/// totales y línea temporal se recalculan en cada <see cref="SessionService.Changed"/> y cada 30 s.
 /// </summary>
 public sealed partial class DashboardViewModel : SectionViewModel
 {
@@ -36,11 +34,9 @@ public sealed partial class DashboardViewModel : SectionViewModel
     private readonly DialogService _dialogs;
     private readonly UiDispatcher _ui;
     private readonly IClock _clock;
+    private readonly ProfileService _profiles;
+    private readonly NavigationService _navigation;
     private readonly ILogger<DashboardViewModel> _logger;
-
-    private readonly ObservableValue _sittingMinutes = new(0d);
-    private readonly ObservableValue _standingMinutes = new(0d);
-    private readonly ObservableValue _movementMinutes = new(0d);
 
     // Última vista de la sesión (la de mayor Sequence). Se escribe desde el hilo de Changed, bajo _viewLock.
     private readonly Lock _viewLock = new();
@@ -57,13 +53,17 @@ public sealed partial class DashboardViewModel : SectionViewModel
     private bool _lastMovementEnabled = true;
 
     public DashboardViewModel(SessionService session, DialogService dialogs, UiDispatcher ui, IClock clock,
-        ILogger<DashboardViewModel> logger) : base(Strings.NavDashboard, Strings.DashboardDescription)
+        ProfileService profiles, NavigationService navigation, ILogger<DashboardViewModel> logger)
+        : base(Strings.NavDashboard, Strings.DashboardDescription)
     {
         _session = session;
         _dialogs = dialogs;
         _ui = ui;
         _clock = clock;
+        _profiles = profiles;
+        _navigation = navigation;
         _logger = logger;
+        _greeting = GreetingText();
 
         InitialActivities =
         [
@@ -72,13 +72,6 @@ public sealed partial class DashboardViewModel : SectionViewModel
             new(ActivityType.Movement, Strings.ActivityMovement),
         ];
         _selectedInitialActivity = InitialActivities[0];
-
-        DistributionSeries =
-        [
-            Pie(Strings.ActivitySitting, "SittingColor", _sittingMinutes),
-            Pie(Strings.ActivityStanding, "StandingColor", _standingMinutes),
-            Pie(Strings.ActivityMovement, "MovementColor", _movementMinutes),
-        ];
 
         // Singleton con la misma vida que la sesión: la suscripción es permanente y solo guarda la vista (barato);
         // el trabajo de UI se hace solo con la página adjunta. Se suscribe antes de leer Current para no perder
@@ -96,10 +89,17 @@ public sealed partial class DashboardViewModel : SectionViewModel
 
     public string SwitchToMovementName { get; } = Strings.Format(Strings.DashboardSwitchToFormat, Strings.ActivityMovement);
 
-    /// <summary>Dona de distribución del día (minutos). Las series se crean una vez; solo cambian sus valores.</summary>
-    public ISeries[] DistributionSeries { get; }
-
     [ObservableProperty] private Option<ActivityType> _selectedInitialActivity;
+
+    // Encabezado.
+    [ObservableProperty] private string _greeting;
+    [ObservableProperty] private string _routineText = "";
+
+    // Iconos y próximas actividades (solo presentación).
+    [ObservableProperty] private Wpf.Ui.Controls.SymbolRegular _currentSymbol = Wpf.Ui.Controls.SymbolRegular.Laptop24;
+    [ObservableProperty] private Wpf.Ui.Controls.SymbolRegular _nextSymbol = Wpf.Ui.Controls.SymbolRegular.Laptop24;
+    [ObservableProperty] private Brush _nextBrush = Brushes.Gray;
+    [ObservableProperty] private IReadOnlyList<UpcomingItem> _upcomingActivities = [];
 
     // Estado.
     [ObservableProperty] private bool _isIdle = true;
@@ -124,15 +124,26 @@ public sealed partial class DashboardViewModel : SectionViewModel
     [ObservableProperty] private string _todaySittingText = "0:00";
     [ObservableProperty] private string _todayStandingText = "0:00";
     [ObservableProperty] private string _todayMovementText = "0:00";
+    [ObservableProperty] private string _sittingShareText = "";
+    [ObservableProperty] private string _standingShareText = "";
+    [ObservableProperty] private string _movementShareText = "";
     [ObservableProperty] private bool _hasGoal;
     [ObservableProperty] private string _goalText = "";
+    [ObservableProperty] private string _goalDetailText = "";
+    [ObservableProperty] private string _goalPercentText = "";
     [ObservableProperty] private double _goalProgress;
-    [ObservableProperty] private bool _hasActivityToday;
+    // Objetivo de movimiento: la fila solo se muestra con un objetivo configurado (0 = sin objetivo).
+    [ObservableProperty] private bool _hasMovementGoal;
+    [ObservableProperty] private string _movementGoalText = "";
+    [ObservableProperty] private string _movementGoalDetailText = "";
+    [ObservableProperty] private string _movementGoalPercentText = "";
+    [ObservableProperty] private double _movementGoalProgress;
     [ObservableProperty] private IReadOnlyList<TimelineBlock> _timelineBlocks = [];
     [ObservableProperty] private DateTime _timelineStart;
     [ObservableProperty] private DateTime _timelineEnd;
     [ObservableProperty] private string _timelineStartText = "";
     [ObservableProperty] private string _timelineEndText = "";
+    [ObservableProperty] private string _timelineSpanText = "";
 
     // Banners.
     [ObservableProperty] private bool _endPromptVisible;
@@ -146,9 +157,29 @@ public sealed partial class DashboardViewModel : SectionViewModel
     {
         _owner = owner;
         _visible = visible;
+        // El nombre puede haber cambiado en Configuración desde la última vez que se vio la página.
+        Greeting = GreetingText();
         Refresh();
         SyncTimer();
+        _ = LoadRoutineAsync();
     }
+
+    /// <summary>Nombre de la rutina activa (puede haber cambiado en Rutinas desde la última vez que se vio la página).</summary>
+    private async Task LoadRoutineAsync()
+    {
+        try
+        {
+            var profile = await _profiles.GetActiveAsync();
+            RoutineText = Strings.Format(Strings.RoutinePillFormat, profile.Name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo leer la rutina activa para el encabezado.");
+        }
+    }
+
+    [RelayCommand]
+    private void OpenRoutines() => _navigation.Navigate(typeof(RoutinesPage));
 
     /// <summary>Se llama desde <c>Unloaded</c>; ignora páginas que ya no son la adjunta.</summary>
     public void Detach(object owner)
@@ -274,6 +305,11 @@ public sealed partial class DashboardViewModel : SectionViewModel
         MovementEnabled = movementEnabled;
         MovementTooltip = movementEnabled ? null : Strings.DashboardMovementDisabled;
 
+        CurrentSymbol = SymbolFor(e.Current);
+        NextSymbol = SymbolFor(e.Next);
+        NextBrush = BrushFor(e.Next);
+        UpdateUpcoming(e.Next, movementEnabled, durations);
+
         if (_lastState != e.State || _lastActivity != e.Current || _lastMovementEnabled != movementEnabled)
         {
             _lastState = e.State;
@@ -283,26 +319,62 @@ public sealed partial class DashboardViewModel : SectionViewModel
         }
     }
 
+    /// <summary>
+    /// Actividades que siguen a la actual (la próxima y la que viene después). Solo se reasigna si cambió algo visible,
+    /// para no repintar la lista en cada tick de 1 s.
+    /// </summary>
+    private void UpdateUpcoming(ActivityType? next, bool movementEnabled, RoutineDurations durations)
+    {
+        List<UpcomingItem> items = [];
+        if (next is { } first)
+        {
+            var then = ActivityCycle.Next(first, movementEnabled);
+            items.Add(UpcomingFor(first, durations, isLast: false));
+            items.Add(UpcomingFor(then, durations, isLast: true));
+        }
+
+        if (!UpcomingActivities.SequenceEqual(items)) UpcomingActivities = items;
+    }
+
+    private static UpcomingItem UpcomingFor(ActivityType type, RoutineDurations durations, bool isLast) =>
+        new(ActivityName(type), Strings.Format(Strings.MinutesFormat, WholeMinutes(durations.For(type))),
+            SymbolFor(type), BrushFor(type), isLast);
+
     private void UpdateToday()
     {
         var v = View;
         var live = LiveExtrapolator.Extrapolate(v, _clock);
 
-        TodaySittingText = HoursMinutes(live.TodaySitting);
-        TodayStandingText = HoursMinutes(live.TodayStanding);
-        TodayMovementText = HoursMinutes(live.TodayMovement);
+        TodaySittingText = LongDuration(live.TodaySitting);
+        TodayStandingText = LongDuration(live.TodayStanding);
+        TodayMovementText = LongDuration(live.TodayMovement);
+
+        var total = live.TodaySitting + live.TodayStanding + live.TodayMovement;
+        SittingShareText = ShareText(live.TodaySitting, total);
+        StandingShareText = ShareText(live.TodayStanding, total);
+        MovementShareText = ShareText(live.TodayMovement, total);
 
         HasGoal = v.StandingGoal > TimeSpan.Zero;
         GoalText = HasGoal
             ? Strings.Format(Strings.GoalFormat, (int)live.TodayStanding.TotalMinutes, WholeMinutes(v.StandingGoal))
             : Strings.GoalNone;
+        GoalDetailText = HasGoal
+            ? Strings.Format(Strings.GoalDetailFormat, LongDuration(live.TodayStanding), LongDuration(v.StandingGoal))
+            : Strings.GoalNone;
+        GoalPercentText = HasGoal ? Strings.Format(Strings.StatComplianceFormat, Math.Round(live.GoalProgress * 100)) : "";
         GoalProgress = live.GoalProgress;
 
-        // Valores redondeados al minuto: la dona solo se anima cuando cambia algo visible.
-        SetIfChanged(_sittingMinutes, Math.Floor(live.TodaySitting.TotalMinutes));
-        SetIfChanged(_standingMinutes, Math.Floor(live.TodayStanding.TotalMinutes));
-        SetIfChanged(_movementMinutes, Math.Floor(live.TodayMovement.TotalMinutes));
-        HasActivityToday = live.TodaySitting + live.TodayStanding + live.TodayMovement >= TimeSpan.FromMinutes(1);
+        HasMovementGoal = v.MovementGoal > TimeSpan.Zero;
+        MovementGoalText = HasMovementGoal
+            ? Strings.Format(Strings.GoalFormat, (int)live.TodayMovement.TotalMinutes, WholeMinutes(v.MovementGoal))
+            : "";
+        MovementGoalDetailText = HasMovementGoal
+            ? Strings.Format(Strings.GoalDetailFormat, LongDuration(live.TodayMovement), LongDuration(v.MovementGoal))
+            : "";
+        MovementGoalPercentText = HasMovementGoal
+            ? Strings.Format(Strings.StatComplianceFormat, Math.Round(live.MovementGoalProgress * 100))
+            : "";
+        MovementGoalProgress = live.MovementGoalProgress;
 
         UpdateTimeline(live.TodaySegments);
     }
@@ -331,6 +403,7 @@ public sealed partial class DashboardViewModel : SectionViewModel
         TimelineEnd = TimeZoneInfo.ConvertTime(end, zone).DateTime;
         TimelineStartText = TimelineStart.ToString("HH:mm", CultureInfo.InvariantCulture);
         TimelineEndText = TimelineEnd.ToString("HH:mm", CultureInfo.InvariantCulture);
+        TimelineSpanText = LongDuration(end - start);
     }
 
     private void UpdateBanners()
@@ -499,25 +572,6 @@ public sealed partial class DashboardViewModel : SectionViewModel
 
     // ---- Utilidades ----
 
-    private static void SetIfChanged(ObservableValue target, double value)
-    {
-        if (target.Value != value) target.Value = value;
-    }
-
-    private static PieSeries<ObservableValue> Pie(string name, string colorKey, ObservableValue value)
-    {
-        var c = System.Windows.Application.Current.TryFindResource(colorKey) is Color color ? color : Colors.Gray;
-        return new PieSeries<ObservableValue>
-        {
-            Name = name,
-            Values = [value],
-            Fill = new SolidColorPaint(new SKColor(c.R, c.G, c.B, c.A)),
-            InnerRadius = 40,
-            HoverPushout = 4,
-            ToolTipLabelFormatter = p => HoursMinutes(TimeSpan.FromMinutes(p.Model?.Value ?? 0)),
-        };
-    }
-
     private static Brush BrushFor(ActivityType? t) =>
         System.Windows.Application.Current.TryFindResource(t switch
         {
@@ -528,6 +582,30 @@ public sealed partial class DashboardViewModel : SectionViewModel
         }) as Brush ?? Brushes.Gray;
 
     private static string ActivityName(ActivityType t) => NotificationComposer.ActivityName(t);
+
+    /// <summary>Icono de la actividad (sentado, de pie, caminando).</summary>
+    private static Wpf.Ui.Controls.SymbolRegular SymbolFor(ActivityType? t) => t switch
+    {
+        ActivityType.Standing => Wpf.Ui.Controls.SymbolRegular.Accessibility24,
+        ActivityType.Movement => Wpf.Ui.Controls.SymbolRegular.PersonWalking24,
+        _ => Wpf.Ui.Controls.SymbolRegular.Laptop24,
+    };
+
+    /// <summary>Saludo con el nombre configurado o, si no hay, el del usuario de Windows.</summary>
+    private string GreetingText() =>
+        Strings.Format(Strings.DashboardGreetingFormat, GreetingName.Resolve(_session.Settings.DisplayName, Environment.UserName));
+
+    private static string ShareText(TimeSpan part, TimeSpan total) =>
+        Strings.Format(Strings.ShareOfTimeFormat, total > TimeSpan.Zero ? Math.Round(part / total * 100) : 0);
+
+    /// <summary>"2 h 05 min"; por debajo de una hora solo "15 min".</summary>
+    private static string LongDuration(TimeSpan t)
+    {
+        var minutes = (long)Math.Floor(Math.Max(0, t.TotalMinutes));
+        return minutes >= 60
+            ? Strings.Format(Strings.DurationLongHoursFormat, minutes / 60, minutes % 60)
+            : Strings.Format(Strings.MinutesFormat, minutes);
+    }
 
     private static string PauseReasonText(PauseReason? r) => r switch
     {

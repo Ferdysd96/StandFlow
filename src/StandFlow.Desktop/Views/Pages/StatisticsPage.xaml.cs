@@ -55,7 +55,7 @@ public partial class StatisticsPage
     {
         var text = ColorOf("TextFillColorPrimaryBrush", Colors.Black);
         var secondary = ColorOf("TextFillColorSecondaryBrush", Colors.Gray);
-        var background = ColorOf("SolidBackgroundFillColorQuarternaryBrush", Colors.White);
+        var background = ColorOf("SfTileBrush", Colors.White);
         foreach (var chart in new LiveChartsCore.SkiaSharpView.WPF.CartesianChart[] { StackedChart, TrendChart })
         {
             chart.LegendTextPaint = new SolidColorPaint(ToSk(text));

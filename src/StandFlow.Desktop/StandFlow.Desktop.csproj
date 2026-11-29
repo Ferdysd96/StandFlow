@@ -17,6 +17,12 @@
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Marca (generada con tools/make-icon.ps1): ventana/barra de tareas, logo de la barra lateral y bienvenida. -->
+    <Resource Include="Resources\Assets\standflow.ico" />
+    <Resource Include="Resources\Assets\logo.png" />
+    <Resource Include="Resources\Assets\splash.png" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\StandFlow.Infrastructure\StandFlow.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@ namespace StandFlow.Application.History;
 
 public sealed record SegmentEdit(Guid Id, ActivityType Type, DateTime StartLocal, DateTime EndLocal, SegmentStatus Status);
 
-public enum EditError { None, NotFound, InProgress, EndBeforeStart, Overlaps }
+public enum EditError { None, NotFound, InProgress, EndBeforeStart, Overlaps, EndInFuture }
 
 /// <summary>Consulta, edición y borrado de segmentos del historial.</summary>
 public sealed class HistoryService(IActivityRepository activity, SessionService session, IClock clock)
@@ -57,6 +57,8 @@ public sealed class HistoryService(IActivityRepository activity, SessionService 
         var start = ResolveInstant(e.StartLocal, seg.StartUtc, zone);
         var end = ResolveInstant(e.EndLocal, seg.EndUtc.Value, zone);
         if (end <= start) return EditError.EndBeforeStart;
+        // Un registro cerrado no puede terminar después de ahora: sería tiempo que aún no ocurrió.
+        if (end > clock.UtcNow) return EditError.EndInFuture;
 
         if (await activity.OverlapsAsync(start, end, seg.Id)) return EditError.Overlaps;
         // OverlapsAsync ignora los segmentos sin fin: se comprueba aparte contra el que está en curso.

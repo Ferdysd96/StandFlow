@@ -122,17 +122,14 @@ public class WorkdayGuardTests
         h.Idle.LastInputUtc = LocalUtc(18, 5);
         await h.Session.AutoPauseAsync(PauseReason.Suspend);
 
-        // Duerme 45 min (misma fecha). El monitor atiende Resumed antes que el puente: la sesión sigue en
-        // pausa por suspensión e ignora el fin automático.
+        // Duerme 45 min (misma fecha) y el puente de eventos no atiende Resumed. Al despertar vencen a la vez el
+        // monitor y el checkpoint de la sesión: mientras la pausa por suspensión sigue abierta el fin automático
+        // se ignora, y el checkpoint la cierra (el timer corre despierto) sin esperar un evento que no llegó.
         h.Clock.Sleep(M(45), monotonicIncludesSleep: false);
         h.Events.Resume();
         await h.RunDueAsync();
-        Assert.Equal(PauseReason.Suspend, h.Session.Current.Engine.PauseReason);
 
-        // Al salir de la suspensión se reevalúa y la jornada termina en el último input.
-        await h.Session.AutoResumeAsync(PauseReason.Suspend);
-        await h.RunDueAsync();
-
+        // Al salir de la suspensión el monitor reevalúa y la jornada termina en el último input.
         Assert.Equal(TimerState.Idle, h.Session.Current.Engine.State);
         var seg = await h.Db.Activity.GetSegmentAsync(segmentId, Ct);
         Assert.NotNull(seg);

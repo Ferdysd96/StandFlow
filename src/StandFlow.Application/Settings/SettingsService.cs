@@ -22,7 +22,16 @@ public sealed class SettingsService(
         remove => gate.Changed -= value;
     }
 
-    public Task<UserSettings> GetAsync() => settings.GetAsync();
+    /// <summary>
+    /// Configuración guardada. "Iniciar con Windows" refleja el estado real del registro (la fuente de verdad: el
+    /// usuario pudo quitar la entrada desde Windows o la instalación pudo no crearla), no el valor guardado.
+    /// </summary>
+    public async Task<UserSettings> GetAsync()
+    {
+        var stored = Copy(await settings.GetAsync());
+        if (TryReadAutoStart() is { } actual) stored.StartWithWindows = actual;
+        return stored;
+    }
 
     public async Task SaveAsync(UserSettings s)
     {
@@ -37,13 +46,47 @@ public sealed class SettingsService(
             // El cambio de perfil es responsabilidad exclusiva de ProfileService.
             saved = Copy(s);
             saved.ActiveProfileId = stored.ActiveProfileId;
+            saved.DisplayName = s.DisplayName.Trim();
+            // Se guarda (y se anuncia) lo que el registro realmente quedó haciendo.
+            saved.StartWithWindows = ApplyAutoStart(s.StartWithWindows);
             await settings.SaveAsync(saved);
-            try { autoStart.SetEnabled(s.StartWithWindows); }
-            catch (Exception ex) { logger.LogError(ex, "No se pudo cambiar el inicio con Windows."); }
             await session.ApplySettingsAsync(Copy(saved), profile.ToDurations());
         }
         finally { gate.Semaphore.Release(); }
         gate.Raise(this, Copy(saved));
+    }
+
+    /// <summary>Estado actual de la entrada de inicio con Windows, o null si no se pudo leer.</summary>
+    private bool? TryReadAutoStart()
+    {
+        try { return autoStart.IsEnabled(); }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "No se pudo leer el inicio con Windows.");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Deja el registro como pide el usuario, tocándolo solo si difiere: guardar otro ajuste no debe reactivar un
+    /// inicio con Windows que ya está desactivado. Devuelve el estado que debe guardarse: lo pedido si se aplicó
+    /// (o no se pudo leer el estado previo) y, si el cambio falló, el estado previo conocido.
+    /// </summary>
+    private bool ApplyAutoStart(bool desired)
+    {
+        var actual = TryReadAutoStart();
+        if (actual == desired) return desired;
+
+        try
+        {
+            autoStart.SetEnabled(desired);
+            return desired;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo cambiar el inicio con Windows.");
+            return actual ?? desired;
+        }
     }
 
     internal static UserSettings Copy(UserSettings s) => new()
@@ -67,6 +110,7 @@ public sealed class SettingsService(
         StartWithWindows = s.StartWithWindows,
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose,
         NotifyOutsideWorkHours = s.NotifyOutsideWorkHours,
+        DisplayName = s.DisplayName,
     };
 
     private static void Validate(UserSettings s)
@@ -82,6 +126,8 @@ public sealed class SettingsService(
         if (!Enum.IsDefined(s.Theme)) errors.Add("El tema no es válido.");
         if (s.WorkEnd <= s.WorkStart) errors.Add("La hora de fin de jornada debe ser posterior a la de inicio.");
         if (s.WorkDays == DayOfWeekFlags.None) errors.Add("Selecciona al menos un día laboral.");
+        if (s.DisplayName.Trim().Length > GreetingName.MaxLength)
+            errors.Add($"El nombre para el saludo no puede tener más de {GreetingName.MaxLength} caracteres.");
         if (errors.Count > 0) throw new ValidationException(errors);
     }
 }

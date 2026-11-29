@@ -15,54 +15,34 @@
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <Style x:Key="OptionItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+        <!-- Cada período del filtro se anuncia por su etiqueta. -->
+        <Style x:Key="PeriodItem" TargetType="ListBoxItem" BasedOn="{StaticResource PillListBoxItem}">
             <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
         </Style>
 
-        <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-
         <Style x:Key="StatCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
-            <Setter Property="Width" Value="196" />
-            <Setter Property="MinHeight" Value="92" />
+            <Setter Property="MinHeight" Value="96" />
+            <Setter Property="Padding" Value="16,14" />
             <Setter Property="Margin" Value="0,0,12,12" />
-        </Style>
-
-        <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
 
         <Style x:Key="StatLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <Style x:Key="StatValue" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="FontSize" Value="24" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,0" />
         </Style>
 
         <Style x:Key="SmallValue" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-
-        <Style x:Key="Swatch" TargetType="Ellipse">
-            <Setter Property="Width" Value="10" />
-            <Setter Property="Height" Value="10" />
-            <Setter Property="Margin" Value="0,0,6,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <Style x:Key="EmptyText" TargetType="TextBlock">
@@ -85,7 +65,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="24,16,24,0" MaxWidth="1000" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Row="0" Margin="28,16,28,0" MaxWidth="1100" HorizontalAlignment="Stretch">
             <ui:InfoBar Margin="0,0,0,8"
                         Severity="Error"
                         IsClosable="True"
@@ -94,48 +74,27 @@
                         AutomationProperties.Name="{Binding ErrorMessage}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,8,24,12">
-            <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch">
-                <TextBlock Text="{Binding Title}"
-                           Margin="0,0,0,16"
-                           FontSize="28"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,8,28,12">
+            <StackPanel MaxWidth="1100" HorizontalAlignment="Stretch">
 
-                <!-- Filtros -->
-                <WrapPanel Margin="0,0,0,8">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ComboBox ItemsSource="{Binding Periods}"
-                                  SelectedItem="{Binding SelectedPeriod}"
-                                  DisplayMemberPath="Label"
-                                  ItemContainerStyle="{StaticResource OptionItem}"
-                                  MinWidth="180"
-                                  Margin="0,0,12,0"
-                                  AutomationProperties.AutomationId="StatsPeriod"
-                                  AutomationProperties.Name="{x:Static res:Strings.PeriodLabel}" />
-                        <StackPanel Orientation="Horizontal"
-                                    Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{x:Static res:Strings.RangeFrom}" VerticalAlignment="Center" Margin="0,0,6,0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FromDate}"
-                                        Margin="0,0,12,0"
-                                        AutomationProperties.AutomationId="StatsFrom"
-                                        AutomationProperties.Name="{x:Static res:Strings.RangeFrom}" />
-                            <TextBlock Text="{x:Static res:Strings.RangeTo}" VerticalAlignment="Center" Margin="0,0,6,0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding ToDate}"
-                                        AutomationProperties.AutomationId="StatsTo"
-                                        AutomationProperties.Name="{x:Static res:Strings.RangeTo}" />
-                        </StackPanel>
+                <!-- Encabezado -->
+                <Grid Margin="0,4,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource IconTile}" Width="48" Height="48" Margin="0,0,14,0">
+                        <ui:SymbolIcon Symbol="DataBarVertical24" FontSize="24"
+                                       Foreground="{DynamicResource StandingBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" />
+                        <TextBlock Style="{StaticResource PageSubtitle}" Text="{Binding Description}" />
                     </StackPanel>
-                    <ui:ProgressRing
-                                     Width="24" Height="24"
-                                     Margin="16,0,0,0"
-                                     IsIndeterminate="True"
-                                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}"
-                                     AutomationProperties.Name="{x:Static res:Strings.PeriodLabel}" />
-                    <ui:Button Margin="16,0,0,0"
-                               Appearance="Primary"
+                    <ui:Button Grid.Column="2"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource PillButton}"
                                Content="{x:Static res:Strings.ExportCsv}"
                                Command="{Binding ExportCsvCommand}"
                                AutomationProperties.AutomationId="StatsExportCsv"
@@ -144,85 +103,158 @@
                             <ui:SymbolIcon Symbol="ArrowDownload24" />
                         </ui:Button.Icon>
                     </ui:Button>
+                </Grid>
+
+                <!-- Filtros: período en pastillas -->
+                <WrapPanel Margin="0,0,0,2">
+                    <ListBox Style="{StaticResource PillListBox}"
+                             ItemsSource="{Binding Periods}"
+                             SelectedItem="{Binding SelectedPeriod}"
+                             DisplayMemberPath="Label"
+                             ItemContainerStyle="{StaticResource PeriodItem}"
+                             AutomationProperties.AutomationId="StatsPeriod"
+                             AutomationProperties.Name="{x:Static res:Strings.PeriodLabel}" />
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,8"
+                                VerticalAlignment="Top"
+                                Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{x:Static res:Strings.RangeFrom}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FromDate}"
+                                    Margin="0,0,12,0"
+                                    AutomationProperties.AutomationId="StatsFrom"
+                                    AutomationProperties.Name="{x:Static res:Strings.RangeFrom}" />
+                        <TextBlock Text="{x:Static res:Strings.RangeTo}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding ToDate}"
+                                    AutomationProperties.AutomationId="StatsTo"
+                                    AutomationProperties.Name="{x:Static res:Strings.RangeTo}" />
+                    </StackPanel>
+                    <ui:ProgressRing Width="24" Height="24"
+                                     Margin="8,6,0,0"
+                                     IsIndeterminate="True"
+                                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}"
+                                     AutomationProperties.Name="{x:Static res:Strings.PeriodLabel}" />
                 </WrapPanel>
 
                 <TextBlock Text="{Binding RangeText}"
-                           Margin="0,0,0,12"
+                           Margin="2,0,0,14"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            AutomationProperties.AutomationId="StatsRangeText" />
 
-                <!-- Tarjetas -->
-                <WrapPanel>
-                    <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatSitting}">
+                <!-- Tarjetas: tiempo por actividad y promedio -->
+                <UniformGrid Columns="4" Margin="0,0,-12,0">
+                    <Border Style="{StaticResource StatCard}"
+                            Background="{DynamicResource SfSittingTileBrush}"
+                            BorderBrush="{DynamicResource SfSittingTileBorderBrush}"
+                            AutomationProperties.Name="{x:Static res:Strings.StatSitting}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
-                                <TextBlock Text="{x:Static res:Strings.StatSitting}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Laptop24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SittingBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatSitting}" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding SittingText}" AutomationProperties.AutomationId="StatSitting" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatStanding}">
+                    <Border Style="{StaticResource StatCard}"
+                            Background="{DynamicResource SfStandingTileBrush}"
+                            BorderBrush="{DynamicResource SfStandingTileBorderBrush}"
+                            AutomationProperties.Name="{x:Static res:Strings.StatStanding}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
-                                <TextBlock Text="{x:Static res:Strings.StatStanding}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Accessibility24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource StandingBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatStanding}" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding StandingText}" AutomationProperties.AutomationId="StatStanding" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatMovement}">
+                    <Border Style="{StaticResource StatCard}"
+                            Background="{DynamicResource SfMovementTileBrush}"
+                            BorderBrush="{DynamicResource SfMovementTileBorderBrush}"
+                            AutomationProperties.Name="{x:Static res:Strings.StatMovement}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
-                                <TextBlock Text="{x:Static res:Strings.StatMovement}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="PersonWalking24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MovementBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatMovement}" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding MovementText}" AutomationProperties.AutomationId="StatMovement" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatDailyAverage}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatDailyAverage}" />
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
-                                <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgSittingText}" Margin="0,0,10,0" />
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
-                                <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgStandingText}" Margin="0,0,10,0" />
-                                <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
-                                <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgMovementText}" />
+                                <ui:SymbolIcon Symbol="Clock24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatDailyAverage}" />
                             </StackPanel>
+                            <WrapPanel Margin="0,12,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource SittingBrush}" />
+                                    <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgSittingText}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource StandingBrush}" />
+                                    <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgStandingText}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                    <Ellipse Style="{StaticResource Swatch}" Fill="{StaticResource MovementBrush}" />
+                                    <TextBlock Style="{StaticResource SmallValue}" Text="{Binding AvgMovementText}" />
+                                </StackPanel>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
+                </UniformGrid>
+
+                <!-- Tarjetas: objetivos y sesiones -->
+                <UniformGrid Columns="4" Margin="0,0,-12,4">
                     <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatGoalsMet}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatGoalsMet}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Target24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource StandingBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatGoalsMet}" />
+                            </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding GoalsText}" FontSize="20" AutomationProperties.AutomationId="StatGoals" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatCompleted}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatCompleted}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SittingBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatCompleted}" />
+                            </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding CompletedText}" AutomationProperties.AutomationId="StatCompleted" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatSkipped}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatSkipped}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DismissCircle24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MovementBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatSkipped}" />
+                            </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding SkippedText}" AutomationProperties.AutomationId="StatSkipped" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource StatCard}" AutomationProperties.Name="{x:Static res:Strings.StatCompliance}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatCompliance}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Trophy24" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource StandingBrush}" />
+                                <TextBlock Style="{StaticResource StatLabel}" Text="{x:Static res:Strings.StatCompliance}" />
+                            </StackPanel>
                             <TextBlock Style="{StaticResource StatValue}" Text="{Binding ComplianceText}" AutomationProperties.AutomationId="StatCompliance" />
                         </StackPanel>
                     </Border>
-                </WrapPanel>
+                </UniformGrid>
 
                 <!-- Gráficos -->
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.ChartPerDay}" />
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.ChartPerDay}" />
                         <Grid Height="280">
                             <lvc:CartesianChart x:Name="StackedChart"
                                                 Series="{Binding StackedSeries}"
@@ -240,12 +272,12 @@
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="1.4*" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource CardBorder}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.DistributionHeader}" />
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.DistributionHeader}" />
                             <Grid Height="240">
                                 <lvc:PieChart x:Name="DistributionChart"
                                               Series="{Binding DistributionSeries}"
@@ -260,7 +292,7 @@
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource CardBorder}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static res:Strings.ChartStandingTrend}" />
+                            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.ChartStandingTrend}" />
                             <Grid Height="240">
                                 <lvc:CartesianChart x:Name="TrendChart"
                                                     Series="{Binding TrendSeries}"

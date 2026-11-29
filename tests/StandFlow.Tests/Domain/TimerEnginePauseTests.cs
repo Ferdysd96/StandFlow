@@ -218,6 +218,96 @@ public class TimerEnginePauseTests
         Assert.Equal(TimeSpan.FromHours(2), closed.EndUtc - closed.StartUtc);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Tick_after_long_suspend_without_resume_event_resumes(bool monotonicIncludesSleep)
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(2), monotonicIncludesSleep);
+
+        // Que el timer corra prueba que la máquina está despierta aunque Windows no avisó el despertar.
+        var fx = e.Tick();
+
+        var closed = Assert.Single(fx.OfType<PauseClosed>()).Pause;
+        Assert.Equal(PauseReason.Suspend, closed.Reason);
+        Assert.Equal(TimeSpan.FromHours(2), closed.EndUtc - closed.StartUtc);
+        Assert.Equal(TimerState.Running, e.View.State);
+        Assert.Equal(M(10), e.View.Active);
+    }
+
+    [Fact]
+    public void Tick_resumes_suspend_pause_only_after_the_grace_period()
+    {
+        var e = Started();
+        _clock.Advance(M(10));
+        e.Pause(PauseReason.Suspend);
+
+        // Aún pudo ser el instante previo a dormirse: no se reanuda.
+        _clock.Advance(S(60));
+        Assert.Empty(e.Tick().OfType<PauseClosed>());
+        _clock.Advance(S(59));
+        Assert.Empty(e.Tick().OfType<PauseClosed>());
+        Assert.Equal(TimerState.Paused, e.View.State);
+        Assert.Equal(PauseReason.Suspend, e.View.PauseReason);
+
+        _clock.Advance(S(1));
+        Assert.Equal(TimerEngine.SuspendResumeGrace, S(120));
+        Assert.Single(e.Tick().OfType<PauseClosed>());
+        Assert.Equal(TimerState.Running, e.View.State);
+    }
+
+    [Fact]
+    public void Tick_does_not_resume_other_pauses()
+    {
+        foreach (var reason in new[] { PauseReason.Manual, PauseReason.Idle, PauseReason.Lock })
+        {
+            var e = Started();
+            _clock.Advance(M(10));
+            e.Pause(reason, reason == PauseReason.Idle ? _clock.UtcNow : null);
+
+            _clock.Advance(TimeSpan.FromHours(3));
+            Assert.Empty(e.Tick().OfType<PauseClosed>());
+            Assert.Equal(TimerState.Paused, e.View.State);
+            Assert.Equal(reason, e.View.PauseReason);
+        }
+    }
+
+    [Fact]
+    public void Tick_after_suspend_from_awaiting_resumes_to_awaiting()
+    {
+        var e = Started();
+        _clock.Advance(M(60));
+        e.Tick();
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(1), monotonicIncludesSleep: false);
+
+        e.Tick();
+
+        Assert.Equal(TimerState.AwaitingConfirmation, e.View.State);
+    }
+
+    [Fact]
+    public void Tick_after_overnight_suspend_without_resume_event_autoends_at_suspend()
+    {
+        // 23:00 locales del 30-11; se suspende a las 23:30 y se despierta a las 08:30 del 01-12.
+        _clock.Advance(new DateTimeOffset(2026, 12, 1, 2, 0, 0, TimeSpan.Zero) - _clock.UtcNow);
+        var e = Started();
+        _clock.Advance(M(30));
+        e.Pause(PauseReason.Suspend);
+        _clock.Sleep(TimeSpan.FromHours(9), monotonicIncludesSleep: false);
+
+        var fx = e.Tick();
+
+        var dayEnded = Assert.Single(fx.OfType<DayEnded>());
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 2, 30, 0, TimeSpan.Zero), dayEnded.EndUtc);
+        Assert.Equal(EndReason.DayAutoEnded, dayEnded.Reason);
+        Assert.Equal(1800, Assert.Single(fx.OfType<SegmentClosed>()).Segment.ActualSeconds);
+        Assert.Equal(TimerState.Idle, e.View.State);
+    }
+
     [Fact]
     public void Sleep_without_event_monotonic_included()
     {
@@ -500,6 +590,31 @@ public class TimerEnginePauseTests
         Assert.Equal(300, closed.PausedSeconds);
         Assert.Equal(T0 + M(15), Assert.Single(fx.OfType<DayEnded>()).EndUtc);
         Assert.Equal(TimerState.Idle, e.View.State);
+    }
+
+    [Fact]
+    public void Confirm_after_idle_resume_that_fell_below_planned_still_transitions()
+    {
+        var e = Started();
+        _clock.Advance(M(60));
+        e.Tick();
+        Assert.Equal(TimerState.AwaitingConfirmation, e.View.State);
+
+        // Ausente 5 min: el descuento retroactivo deja el activo en 59 min (< 60 planificados).
+        _clock.Advance(M(4));
+        e.Pause(PauseReason.Idle, _clock.UtcNow - M(5));
+        Assert.Equal(M(59), e.View.Active);
+        e.Resume(PauseReason.Idle);
+        Assert.Equal(TimerState.Running, e.View.State);
+
+        // El aviso de cambio ya se dio: "Ya cambié" sobre ese aviso sigue valiendo.
+        var fx = e.Confirm();
+
+        var closed = Assert.Single(fx.OfType<SegmentClosed>()).Segment;
+        Assert.Equal(EndReason.PlannedTransition, closed.EndReason);
+        Assert.Equal(ActivityType.Sitting, closed.Type);
+        Assert.Equal(ActivityType.Standing, Assert.Single(fx.OfType<SegmentStarted>()).Segment.Type);
+        Assert.Equal(TimerState.Running, e.View.State);
     }
 
     [Fact]

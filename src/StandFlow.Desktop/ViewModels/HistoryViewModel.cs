@@ -270,7 +270,7 @@ public sealed partial class HistoryViewModel : SectionViewModel
     {
         if (row is null || !row.CanModify) return;
         ClearFeedback();
-        var model = new SegmentEditModel(row.Record, _clock.LocalZone);
+        var model = new SegmentEditModel(row.Record, _clock.LocalZone, _clock.UtcNow);
         while (true)
         {
             if (!await _dialogs.ShowSegmentEditAsync(model)) return;
