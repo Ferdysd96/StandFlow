@@ -89,4 +89,127 @@
   <data name="ActivityMovement" xml:space="preserve">
     <value>Movimiento</value>
   </data>
+  <data name="SettingsVolumeRange" xml:space="preserve">
+    <value>El volumen debe estar entre 0 y 100.</value>
+  </data>
+  <data name="SettingsEarlyReminderRange" xml:space="preserve">
+    <value>El recordatorio anticipado debe estar entre 0 y 10 minutos.</value>
+  </data>
+  <data name="SettingsSnoozeRange" xml:space="preserve">
+    <value>El tiempo de posponer debe estar entre 1 y 60 minutos.</value>
+  </data>
+  <data name="SettingsIdleRange" xml:space="preserve">
+    <value>El umbral de inactividad debe estar entre 1 y 60 minutos.</value>
+  </data>
+  <data name="SettingsStandingGoalRange" xml:space="preserve">
+    <value>El objetivo de tiempo de pie debe estar entre 0 y 600 minutos.</value>
+  </data>
+  <data name="SettingsMovementGoalRange" xml:space="preserve">
+    <value>El objetivo de movimiento debe estar entre 0 y 600 minutos.</value>
+  </data>
+  <data name="SettingsInvalidTransition" xml:space="preserve">
+    <value>El modo de transición no es válido.</value>
+  </data>
+  <data name="SettingsInvalidTheme" xml:space="preserve">
+    <value>El tema no es válido.</value>
+  </data>
+  <data name="SettingsInvalidHours" xml:space="preserve">
+    <value>La hora de fin de jornada debe ser posterior a la de inicio.</value>
+  </data>
+  <data name="SettingsNoWorkDays" xml:space="preserve">
+    <value>Selecciona al menos un día laboral.</value>
+  </data>
+  <data name="SettingsNameTooLongFormat" xml:space="preserve">
+    <value>El nombre para el saludo no puede tener más de {0} caracteres.</value>
+  </data>
+  <data name="ProfileActiveSettingsMissing" xml:space="preserve">
+    <value>El perfil activo no existe.</value>
+  </data>
+  <data name="ProfileActiveMissing" xml:space="preserve">
+    <value>El perfil activo ya no existe.</value>
+  </data>
+  <data name="ProfileNotFound" xml:space="preserve">
+    <value>El perfil no existe.</value>
+  </data>
+  <data name="ProfileBuiltInReadOnly" xml:space="preserve">
+    <value>Los perfiles integrados no se pueden modificar; duplícalo para personalizarlo.</value>
+  </data>
+  <data name="ProfileCannotDeleteActive" xml:space="preserve">
+    <value>No puedes eliminar el perfil activo.</value>
+  </data>
+  <data name="ProfileNameLengthFormat" xml:space="preserve">
+    <value>El nombre debe tener entre 1 y {0} caracteres.</value>
+  </data>
+  <data name="ProfileNameDuplicate" xml:space="preserve">
+    <value>Ya existe un perfil con ese nombre.</value>
+  </data>
+  <data name="ProfileDurationRangeFormat" xml:space="preserve">
+    <value>La duración de «{0}» debe estar entre {1} y {2} minutos.</value>
+  </data>
+  <data name="ProfileCopySuffix" xml:space="preserve">
+    <value> (copia)</value>
+  </data>
+  <data name="ProfileCopySuffixNumberedFormat" xml:space="preserve">
+    <value> (copia {0})</value>
+  </data>
+  <data name="ProfileNameBeginner" xml:space="preserve">
+    <value>Principiante</value>
+  </data>
+  <data name="ProfileNameBalanced" xml:space="preserve">
+    <value>Equilibrado</value>
+  </data>
+  <data name="ProfileNameModerate" xml:space="preserve">
+    <value>Moderado</value>
+  </data>
+  <data name="ProfileNameCustom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="CsvColumns" xml:space="preserve">
+    <value>Id|Fecha|Actividad|Inicio|Fin|PlanificadoMin|RealMin|PausadoMin|Estado|Motivo|Editado</value>
+  </data>
+  <data name="CsvYes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="CsvNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="CsvStatusCompleted" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="CsvStatusEndedEarly" xml:space="preserve">
+    <value>Terminada antes</value>
+  </data>
+  <data name="CsvStatusSkipped" xml:space="preserve">
+    <value>Omitida</value>
+  </data>
+  <data name="CsvStatusInterrupted" xml:space="preserve">
+    <value>Interrumpida</value>
+  </data>
+  <data name="CsvStatusInProgress" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="CsvReasonPlannedTransition" xml:space="preserve">
+    <value>Transición planificada</value>
+  </data>
+  <data name="CsvReasonAutoTransition" xml:space="preserve">
+    <value>Transición automática</value>
+  </data>
+  <data name="CsvReasonSkip" xml:space="preserve">
+    <value>Saltada</value>
+  </data>
+  <data name="CsvReasonManualSwitch" xml:space="preserve">
+    <value>Cambio manual</value>
+  </data>
+  <data name="CsvReasonReset" xml:space="preserve">
+    <value>Reinicio</value>
+  </data>
+  <data name="CsvReasonDayEnded" xml:space="preserve">
+    <value>Fin de jornada</value>
+  </data>
+  <data name="CsvReasonDayAutoEnded" xml:space="preserve">
+    <value>Fin automático</value>
+  </data>
+  <data name="CsvReasonRecoveredAfterCrash" xml:space="preserve">
+    <value>Recuperación</value>
+  </data>
 </root>

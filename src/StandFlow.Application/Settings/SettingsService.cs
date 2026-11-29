@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using StandFlow.Application.Abstractions;
+using StandFlow.Application.Resources;
 using StandFlow.Application.Sessions;
 using StandFlow.Domain;
 using StandFlow.Domain.Entities;
@@ -42,7 +43,7 @@ public sealed class SettingsService(
         {
             var stored = await settings.GetAsync();
             var profile = await profiles.GetAsync(stored.ActiveProfileId)
-                ?? throw new ValidationException("El perfil activo no existe.");
+                ?? throw new ValidationException(Messages.ProfileActiveSettingsMissing);
             // El cambio de perfil es responsabilidad exclusiva de ProfileService.
             saved = Copy(s);
             saved.ActiveProfileId = stored.ActiveProfileId;
@@ -116,18 +117,18 @@ public sealed class SettingsService(
     private static void Validate(UserSettings s)
     {
         var errors = new List<string>();
-        if (s.SoundVolume is < 0 or > 100) errors.Add("El volumen debe estar entre 0 y 100.");
-        if (s.EarlyReminderMinutes is < 0 or > 10) errors.Add("El recordatorio anticipado debe estar entre 0 y 10 minutos.");
-        if (s.SnoozeMinutes is < 1 or > 60) errors.Add("El tiempo de posponer debe estar entre 1 y 60 minutos.");
-        if (s.IdleThresholdMinutes is < 1 or > 60) errors.Add("El umbral de inactividad debe estar entre 1 y 60 minutos.");
-        if (s.DailyStandingGoalMinutes is < 0 or > 600) errors.Add("El objetivo de tiempo de pie debe estar entre 0 y 600 minutos.");
-        if (s.DailyMovementGoalMinutes is < 0 or > 600) errors.Add("El objetivo de movimiento debe estar entre 0 y 600 minutos.");
-        if (!Enum.IsDefined(s.TransitionMode)) errors.Add("El modo de transición no es válido.");
-        if (!Enum.IsDefined(s.Theme)) errors.Add("El tema no es válido.");
-        if (s.WorkEnd <= s.WorkStart) errors.Add("La hora de fin de jornada debe ser posterior a la de inicio.");
-        if (s.WorkDays == DayOfWeekFlags.None) errors.Add("Selecciona al menos un día laboral.");
+        if (s.SoundVolume is < 0 or > 100) errors.Add(Messages.SettingsVolumeRange);
+        if (s.EarlyReminderMinutes is < 0 or > 10) errors.Add(Messages.SettingsEarlyReminderRange);
+        if (s.SnoozeMinutes is < 1 or > 60) errors.Add(Messages.SettingsSnoozeRange);
+        if (s.IdleThresholdMinutes is < 1 or > 60) errors.Add(Messages.SettingsIdleRange);
+        if (s.DailyStandingGoalMinutes is < 0 or > 600) errors.Add(Messages.SettingsStandingGoalRange);
+        if (s.DailyMovementGoalMinutes is < 0 or > 600) errors.Add(Messages.SettingsMovementGoalRange);
+        if (!Enum.IsDefined(s.TransitionMode)) errors.Add(Messages.SettingsInvalidTransition);
+        if (!Enum.IsDefined(s.Theme)) errors.Add(Messages.SettingsInvalidTheme);
+        if (s.WorkEnd <= s.WorkStart) errors.Add(Messages.SettingsInvalidHours);
+        if (s.WorkDays == DayOfWeekFlags.None) errors.Add(Messages.SettingsNoWorkDays);
         if (s.DisplayName.Trim().Length > GreetingName.MaxLength)
-            errors.Add($"El nombre para el saludo no puede tener más de {GreetingName.MaxLength} caracteres.");
+            errors.Add(Messages.Format(Messages.SettingsNameTooLongFormat, GreetingName.MaxLength));
         if (errors.Count > 0) throw new ValidationException(errors);
     }
 }

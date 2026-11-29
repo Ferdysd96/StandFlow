@@ -1,4 +1,5 @@
 using StandFlow.Application.Abstractions;
+using StandFlow.Application.Resources;
 using StandFlow.Application.Sessions;
 using StandFlow.Application.Settings;
 using StandFlow.Domain.Entities;
@@ -17,8 +18,6 @@ public sealed class ProfileService(
     public const int MinMinutes = 1;
     public const int MaxMinutes = 240;
 
-    private const string BuiltInMessage = "Los perfiles integrados no se pueden modificar; duplícalo para personalizarlo.";
-
     public event EventHandler? Changed;
 
     public Task<IReadOnlyList<RoutineProfile>> GetAllAsync() => profiles.GetAllAsync();
@@ -27,7 +26,7 @@ public sealed class ProfileService(
     {
         var s = await settings.GetAsync();
         return await profiles.GetAsync(s.ActiveProfileId)
-            ?? throw new ValidationException("El perfil activo ya no existe.");
+            ?? throw new ValidationException(Messages.ProfileActiveMissing);
     }
 
     public async Task SetActiveAsync(Guid id)
@@ -35,7 +34,7 @@ public sealed class ProfileService(
         UserSettings? applied = null;
         await RunAsync(async () =>
         {
-            var profile = await profiles.GetAsync(id) ?? throw new ValidationException("El perfil no existe.");
+            var profile = await profiles.GetAsync(id) ?? throw new ValidationException(Messages.ProfileNotFound);
             var s = await settings.GetAsync();
             s.ActiveProfileId = id;
             await settings.SaveAsync(s);
@@ -65,11 +64,11 @@ public sealed class ProfileService(
     public Task<RoutineProfile> DuplicateAsync(Guid id) => RunAsync(async () =>
     {
         var all = await profiles.GetAllAsync();
-        var source = all.FirstOrDefault(p => p.Id == id) ?? throw new ValidationException("El perfil no existe.");
+        var source = all.FirstOrDefault(p => p.Id == id) ?? throw new ValidationException(Messages.ProfileNotFound);
         var copy = new RoutineProfile
         {
             Id = Guid.NewGuid(),
-            Name = NextCopyName(source.Name, all),
+            Name = NextCopyName(ProfileNames.Display(source), all),
             SittingMinutes = source.SittingMinutes,
             StandingMinutes = source.StandingMinutes,
             MovementMinutes = source.MovementMinutes,
@@ -83,8 +82,8 @@ public sealed class ProfileService(
     public Task UpdateAsync(RoutineProfile p) => RunAsync(async () =>
     {
         var all = await profiles.GetAllAsync();
-        var existing = all.FirstOrDefault(x => x.Id == p.Id) ?? throw new ValidationException("El perfil no existe.");
-        if (existing.IsBuiltIn) throw new ValidationException(BuiltInMessage);
+        var existing = all.FirstOrDefault(x => x.Id == p.Id) ?? throw new ValidationException(Messages.ProfileNotFound);
+        if (existing.IsBuiltIn) throw new ValidationException(Messages.ProfileBuiltInReadOnly);
 
         var updated = new RoutineProfile
         {
@@ -106,10 +105,10 @@ public sealed class ProfileService(
 
     public Task DeleteAsync(Guid id) => RunAsync(async () =>
     {
-        var existing = await profiles.GetAsync(id) ?? throw new ValidationException("El perfil no existe.");
-        if (existing.IsBuiltIn) throw new ValidationException(BuiltInMessage);
+        var existing = await profiles.GetAsync(id) ?? throw new ValidationException(Messages.ProfileNotFound);
+        if (existing.IsBuiltIn) throw new ValidationException(Messages.ProfileBuiltInReadOnly);
         var s = await settings.GetAsync();
-        if (s.ActiveProfileId == id) throw new ValidationException("No puedes eliminar el perfil activo.");
+        if (s.ActiveProfileId == id) throw new ValidationException(Messages.ProfileCannotDeleteActive);
         await profiles.DeleteAsync(id);
     });
 
@@ -119,27 +118,34 @@ public sealed class ProfileService(
     {
         for (int n = 1; ; n++)
         {
-            string suffix = n == 1 ? " (copia)" : $" (copia {n})";
+            string suffix = n == 1
+                ? Messages.ProfileCopySuffix
+                : Messages.Format(Messages.ProfileCopySuffixNumberedFormat, n);
             string trimmed = baseName.Length + suffix.Length > MaxNameLength
                 ? baseName[..(MaxNameLength - suffix.Length)].TrimEnd()
                 : baseName;
             string candidate = trimmed + suffix;
-            if (!all.Any(p => string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+            if (!all.Any(p => NameMatches(p, candidate)))
                 return candidate;
         }
     }
+
+    /// <summary>El nombre coincide con el guardado o con el que se muestra (perfiles sembrados traducidos).</summary>
+    private static bool NameMatches(RoutineProfile p, string name) =>
+        string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ProfileNames.Display(p), name, StringComparison.OrdinalIgnoreCase);
 
     private static void Validate(RoutineProfile p, IReadOnlyList<RoutineProfile> all)
     {
         var errors = new List<string>();
         if (p.Name.Length is < 1 or > MaxNameLength)
-            errors.Add($"El nombre debe tener entre 1 y {MaxNameLength} caracteres.");
-        else if (all.Any(o => o.Id != p.Id && string.Equals(o.Name, p.Name, StringComparison.OrdinalIgnoreCase)))
-            errors.Add("Ya existe un perfil con ese nombre.");
+            errors.Add(Messages.Format(Messages.ProfileNameLengthFormat, MaxNameLength));
+        else if (all.Any(o => o.Id != p.Id && NameMatches(o, p.Name)))
+            errors.Add(Messages.ProfileNameDuplicate);
 
-        CheckRange(errors, "Sentado", p.SittingMinutes);
-        CheckRange(errors, "De pie", p.StandingMinutes);
-        if (p.MovementEnabled) CheckRange(errors, "Movimiento", p.MovementMinutes);
+        CheckRange(errors, Messages.ActivitySitting, p.SittingMinutes);
+        CheckRange(errors, Messages.ActivityStanding, p.StandingMinutes);
+        if (p.MovementEnabled) CheckRange(errors, Messages.ActivityMovement, p.MovementMinutes);
 
         if (errors.Count > 0) throw new ValidationException(errors);
     }
@@ -147,7 +153,7 @@ public sealed class ProfileService(
     private static void CheckRange(List<string> errors, string label, int minutes)
     {
         if (minutes is < MinMinutes or > MaxMinutes)
-            errors.Add($"La duración de «{label}» debe estar entre {MinMinutes} y {MaxMinutes} minutos.");
+            errors.Add(Messages.Format(Messages.ProfileDurationRangeFormat, label, MinMinutes, MaxMinutes));
     }
 
     private async Task RunAsync(Func<Task> action)

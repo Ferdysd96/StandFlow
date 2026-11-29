@@ -57,9 +57,24 @@ public class CsvExporterTests
     {
         var method = typeof(CsvExporter).GetMethod("Escape", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        Assert.Equal("\"a;b\"", method.Invoke(null, ["a;b"]));
-        Assert.Equal("\"di \"\"hola\"\"\"", method.Invoke(null, ["di \"hola\""]));
-        Assert.Equal("\"l1\r\nl2\"", method.Invoke(null, ["l1\r\nl2"]));
-        Assert.Equal("plano", method.Invoke(null, ["plano"]));
+        Assert.Equal("\"a;b\"", method.Invoke(null, ["a;b", ";"]));
+        Assert.Equal("\"di \"\"hola\"\"\"", method.Invoke(null, ["di \"hola\"", ";"]));
+        Assert.Equal("\"l1\r\nl2\"", method.Invoke(null, ["l1\r\nl2", ";"]));
+        Assert.Equal("plano", method.Invoke(null, ["plano", ";"]));
+        Assert.Equal("\"a,b\"", method.Invoke(null, ["a,b", ","]));
+        Assert.Equal("a;b", method.Invoke(null, ["a;b", ","]));
+    }
+
+    [Fact]
+    public async Task Csv_uses_list_separator_and_decimals_of_the_format_culture()
+    {
+        using var _ = TestCulture.Use("es", "en-US");
+
+        var lines = Lines(await Export(Seg()));
+
+        Assert.Equal("Id,Fecha,Actividad,Inicio,Fin,PlanificadoMin,RealMin,PausadoMin,Estado,Motivo,Editado", lines[0]);
+        Assert.Equal(
+            "11111111-1111-1111-1111-111111111111,2026-11-30,Sentado,2026-11-30T10:00:00,2026-11-30T11:00:00,60.0,45.5,14.5,Completada,Transición planificada,No",
+            lines[1]);
     }
 }
