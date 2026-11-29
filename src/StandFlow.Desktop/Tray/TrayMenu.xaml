@@ -45,6 +45,13 @@
             <ui:SymbolIcon Symbol="Settings24" />
         </MenuItem.Icon>
     </MenuItem>
+    <MenuItem Header="{x:Static res:Strings.TraySupport}"
+              AutomationProperties.Name="{x:Static res:Strings.TraySupport}"
+              Command="{Binding OpenSponsorCommand}">
+        <MenuItem.Icon>
+            <ui:SymbolIcon Symbol="Heart24" />
+        </MenuItem.Icon>
+    </MenuItem>
     <Separator />
     <MenuItem Header="{x:Static res:Strings.TrayExit}"
               AutomationProperties.Name="{x:Static res:Strings.TrayExit}"

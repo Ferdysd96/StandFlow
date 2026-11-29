@@ -18,6 +18,10 @@ No account. No telemetry. No servers: your data stays on your computer.
 - **Five languages:** English, German, Spanish, French and Brazilian Portuguese. Follows the Windows language by default.
 - **Privacy first:** fully offline, no telemetry, no network calls.
 
+## Download
+
+StandFlow is being prepared for the **Microsoft Store**. Once it is published, the Store link will appear here. Until then, build it from source ([Development](#development)) or create the portable ZIP and installer with `build.ps1` ([Publishing](#publishing)).
+
 ## Requirements
 
 - Windows 10 (build 19041) or later, 64-bit. The published app includes .NET; you don't need to install it.

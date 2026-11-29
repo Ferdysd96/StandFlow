@@ -4,6 +4,10 @@
 
 Temporizador de escritorio para alternar entre estar de pie y sentado. Aplicación WPF sin conexión (.NET 10) para Windows: perfiles de rutina, recordatorios con notificaciones, bandeja del sistema, estadísticas e historial exportable a CSV. No envía datos a ningún servidor.
 
+## Descarga
+
+StandFlow se está preparando para la **Microsoft Store**. Cuando se publique, el enlace aparecerá aquí. Mientras tanto, puedes compilarla desde el código fuente ([Desarrollo](#desarrollo)) o generar el ZIP portable y el instalador con `build.ps1` ([Publicación](#publicación)).
+
 ## Requisitos
 
 - Windows 10 (build 19041) o superior.

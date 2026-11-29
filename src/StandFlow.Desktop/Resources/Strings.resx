@@ -907,4 +907,7 @@ Details at:
   <data name="ActionSponsor" xml:space="preserve">
     <value>Sponsor on GitHub</value>
   </data>
+  <data name="TraySupport" xml:space="preserve">
+    <value>Support StandFlow</value>
+  </data>
 </root>

@@ -138,6 +138,19 @@ public sealed partial class TrayViewModel : ObservableObject
     private void OpenSettings() => _navigation.Navigate(typeof(SettingsPage));
 
     [RelayCommand]
+    private void OpenSponsor()
+    {
+        try
+        {
+            ProjectLinks.Open(ProjectLinks.Sponsor);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "No se pudo abrir la página de patrocinio desde la bandeja.");
+        }
+    }
+
+    [RelayCommand]
     private Task ExitAsync() => _lifetime.RequestExitAsync();
 
     private async Task RunAsync(Func<Task> command, string name)
