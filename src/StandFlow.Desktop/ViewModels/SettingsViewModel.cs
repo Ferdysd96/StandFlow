@@ -270,6 +270,24 @@ public sealed partial class SettingsViewModel(
     [RelayCommand]
     private void OpenLogsFolder() => OpenFolder(paths.LogsDirectory);
 
+    /// <summary>Página de patrocinio de GitHub. Solo se abre en el navegador; la app no hace llamadas de red.</summary>
+    public const string SponsorUrl = "https://github.com/sponsors/Ferdysd96";
+
+    [RelayCommand]
+    private void OpenSponsor()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(SponsorUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "No se pudo abrir la página de patrocinio.");
+            ErrorMessage = Strings.ErrorCommandFailed;
+            HasError = true;
+        }
+    }
+
     private void OpenFolder(string path)
     {
         try

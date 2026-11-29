@@ -898,4 +898,13 @@ Details unter:
   <data name="ActionRestartNow" xml:space="preserve">
     <value>Jetzt neu starten</value>
   </data>
+  <data name="SettingsSupportHeader" xml:space="preserve">
+    <value>StandFlow unterstützen</value>
+  </data>
+  <data name="SettingsSupportHint" xml:space="preserve">
+    <value>StandFlow ist kostenlos. Wenn sie dir hilft, kannst du ihre Entwicklung über GitHub Sponsors unterstützen.</value>
+  </data>
+  <data name="ActionSponsor" xml:space="preserve">
+    <value>Auf GitHub unterstützen</value>
+  </data>
 </root>

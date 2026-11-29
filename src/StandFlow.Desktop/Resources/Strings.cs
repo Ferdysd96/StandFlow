@@ -298,6 +298,9 @@ public static class Strings
     public static string LanguageAutomatic => Get(nameof(LanguageAutomatic));
     public static string LanguageRestartNotice => Get(nameof(LanguageRestartNotice));
     public static string ActionRestartNow => Get(nameof(ActionRestartNow));
+    public static string SettingsSupportHeader => Get(nameof(SettingsSupportHeader));
+    public static string SettingsSupportHint => Get(nameof(SettingsSupportHint));
+    public static string ActionSponsor => Get(nameof(ActionSponsor));
 
     public static string Format(string format, params object[] args) =>
         string.Format(CultureInfo.CurrentCulture, format, args);
