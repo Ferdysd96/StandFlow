@@ -1,27 +1,36 @@
 # StandFlow
 
-Temporizador de escritorio para alternar entre estar de pie y sentado. Aplicación WPF sin conexión (.NET 10) para Windows: perfiles de rutina, recordatorios con notificaciones, bandeja del sistema, estadísticas e historial exportable a CSV. No envía datos a ningún servidor.
+**A free, offline sit-stand timer for Windows.** StandFlow guides you between sitting, standing and moving through your workday, records the time you actually spend in each position, and shows your progress in statistics you can export to CSV.
 
-## Requisitos
+No account. No telemetry. No servers: your data stays on your computer.
 
-- Windows 10 (build 19041) o superior.
-- .NET SDK 10.0.400 o posterior (ver `global.json`; la ejecución de pruebas usa el runner Microsoft.Testing.Platform).
-- Opcional, para el instalador: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+[English](README.md) · [Español](README.es.md) · [Install guide (Spanish)](docs/INSTALL.md)
 
-## Estructura
+## Features
 
-```
-src/StandFlow.Domain          Reglas puras: temporizador, políticas, estadísticas
-src/StandFlow.Application     Casos de uso y abstracciones (sesiones, perfiles, historial, exportación)
-src/StandFlow.Infrastructure  EF Core + SQLite, migraciones, notificaciones, rutas de datos
-src/StandFlow.Desktop         Interfaz WPF (WPF-UI), bandeja, arranque del host (ensamblado StandFlow.exe)
-tests/StandFlow.Tests         Pruebas xUnit v3
-tools/make-icon.ps1           Genera el icono multi-tamaño
-installer/StandFlow.iss       Script de Inno Setup
-build.ps1                     Pruebas + publicación + ZIP portable + instalador
-```
+- **Routine profiles.** Built-in presets (sitting / standing / moving in minutes: 45/10/5, 35/20/5 and 60/30/5) plus custom profiles.
+- **Notifications** with sound, early reminders and snooze. Only during your work days and hours, unless you allow otherwise.
+- **System tray** with a live countdown and quick controls (pause, skip, next position).
+- **Idle, lock and sleep detection.** The timer pauses when you step away and never counts sleep as activity.
+- **Statistics** by day, week or month: time per position, daily standing goal, goal completion and session compliance.
+- **Editable history** and **CSV export** (UTF-8 with BOM, `;` separator, opens in Excel).
+- **Start with Windows**, minimized to the tray. Portable mode: keep all data next to the executable.
+- **Five languages:** English, German, Spanish, French and Brazilian Portuguese. Follows the Windows language by default.
+- **Privacy first:** fully offline, no telemetry, no network calls.
 
-## Desarrollo
+## Requirements
+
+- Windows 10 (build 19041) or later, 64-bit. The published app includes .NET; you don't need to install it.
+- To build from source: .NET SDK 10.0.400 or later (see `global.json`).
+- Optional, for the installer: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+
+## Installation
+
+Build the portable ZIP or the installer with `build.ps1` (see [Publishing](#publishing)). The installer is per-user and does not require administrator rights.
+
+The installer is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. The Spanish install guide ([docs/INSTALL.md](docs/INSTALL.md)) covers the steps in more detail.
+
+## Development
 
 ```powershell
 dotnet build StandFlow.slnx
@@ -29,81 +38,79 @@ dotnet test StandFlow.slnx
 dotnet run --project src/StandFlow.Desktop
 ```
 
-La compilación trata las advertencias como errores (`TreatWarningsAsErrors`).
+The build treats warnings as errors (`TreatWarningsAsErrors`).
 
-Argumentos de la aplicación: `--minimized` (inicia en la bandeja) y `--cleanup` (elimina los registros que crea la app, como el inicio automático y el registro de notificaciones; lo usa el desinstalador).
+Application arguments: `--minimized` (starts in the tray) and `--cleanup` (removes the records the app creates, such as auto-start and notification registration; the uninstaller uses it).
 
-## Idiomas
+## Project structure
 
-La aplicación usa el idioma de Windows (inglés, alemán, español, francés o portugués de Brasil); si no está soportado usa inglés. Se puede fijar en Configuración > Apariencia > Idioma (se aplica al reiniciar).
+```
+src/StandFlow.Domain          Pure rules: timer, policies, statistics
+src/StandFlow.Application     Use cases and abstractions (sessions, profiles, history, export)
+src/StandFlow.Infrastructure  EF Core + SQLite, migrations, notifications, data paths
+src/StandFlow.Desktop         WPF UI (WPF-UI), tray, host startup (StandFlow.exe)
+tests/StandFlow.Tests         xUnit v3 tests
+tools/make-icon.ps1           Generates the multi-size icon
+installer/StandFlow.iss       Inno Setup script
+build.ps1                     Tests + publish + portable ZIP + installer
+```
 
-Los textos están en `src/StandFlow.Desktop/Resources/Strings*.resx` (interfaz) y `src/StandFlow.Application/Resources/Messages*.resx` (notificaciones, validaciones y CSV). El archivo sin sufijo es el inglés (idioma neutro); cada idioma tiene su `*.<código>.resx`.
+## Localization
 
-Para agregar un idioma:
+The app follows the Windows language (English, German, Spanish, French or Brazilian Portuguese) and falls back to English. You can change it in **Settings > Appearance > Language**; the change applies after a restart.
 
-1. Copiar `Strings.resx` y `Messages.resx` como `Strings.<código>.resx` y `Messages.<código>.resx`, y traducir los valores con `tools/Set-ResxValues.ps1`.
-2. Añadir el código a `LocalizationService` (`SupportedCodes`, `Resolve` y `FormatCulture`) y a `SettingsViewModel.Languages`.
-3. Añadir el código a `ResourceParityTests` y a `LocalizedMessagesTests`.
+Texts live in `src/StandFlow.Desktop/Resources/Strings*.resx` (UI) and `src/StandFlow.Application/Resources/Messages*.resx` (notifications, validation and CSV). The file without a suffix is the neutral (English) resource; each language has its own `*.<code>.resx`.
 
-`ResourceParityTests` falla si a un idioma le falta una clave o cambia los placeholders `{n}`.
+To add a language:
 
-## Migraciones
+1. Copy `Strings.resx` and `Messages.resx` as `Strings.<code>.resx` and `Messages.<code>.resx`, then translate the values with `tools/Set-ResxValues.ps1`.
+2. Add the code to `LocalizationService` (`SupportedCodes`, `Resolve` and `FormatCulture`) and to `SettingsViewModel.Languages`.
+3. Add the code to `ResourceParityTests` and `LocalizedMessagesTests`.
 
-La herramienta `dotnet-ef` está fijada en `.config/dotnet-tools.json`:
+`ResourceParityTests` fails if a language is missing a key or changes the `{n}` placeholders.
+
+## Migrations
+
+The `dotnet-ef` tool is pinned in `.config/dotnet-tools.json`:
 
 ```powershell
 dotnet tool restore
-dotnet ef migrations add <Nombre> -p src/StandFlow.Infrastructure -s src/StandFlow.Infrastructure
+dotnet ef migrations add <Name> -p src/StandFlow.Infrastructure -s src/StandFlow.Infrastructure
 ```
 
-El proyecto usa una `IDesignTimeDbContextFactory` (base `design-time.db` solo para diseño), por lo que no necesita un proyecto de inicio adicional. Con la configuración actual el comando funciona sin pasos extra. Si en algún entorno falla por no encontrar `Microsoft.Windows.SDK.NET.dll` o `WinRT.Runtime.dll`, copiar esas DLL desde el paquete `Microsoft.Windows.SDK.NET.Ref` al `bin` de Infrastructure y repetir el comando con `--no-build`.
+The project uses an `IDesignTimeDbContextFactory` (with a `design-time.db` used only for design), so no extra startup project is needed. The database is migrated automatically when the app starts.
 
-La base se migra automáticamente al iniciar la aplicación.
+If the command fails because `Microsoft.Windows.SDK.NET.dll` or `WinRT.Runtime.dll` cannot be found, copy those DLLs from the `Microsoft.Windows.SDK.NET.Ref` package into Infrastructure's `bin` folder and run the command again with `--no-build`.
 
-## Publicación
+## Publishing
 
 ```powershell
-./build.ps1                      # versión 1.0.0
+./build.ps1                      # version 1.0.0
 ./build.ps1 -Version 1.1.0
-./build.ps1 -SkipInstaller       # solo ZIP portable
+./build.ps1 -SkipInstaller       # portable ZIP only
 ```
 
-Pasos: `dotnet test` (aborta si falla), `dotnet publish` (win-x64, autocontenido, ReadyToRun) en `artifacts/publish`, ZIP `artifacts/StandFlow-{versión}-portable.zip` (incluye `portable.txt`) y, si Inno Setup está instalado, `artifacts/StandFlow-{versión}-setup.exe`. Si falta `ISCC.exe` el script avisa (`winget install JRSoftware.InnoSetup`) y termina igualmente con el ZIP portable. El directorio `artifacts/` no se versiona.
+The script runs `dotnet test` (it aborts on failure), then `dotnet publish` (win-x64, self-contained, ReadyToRun) into `artifacts/publish`, creates `artifacts/StandFlow-{version}-portable.zip` (includes `portable.txt`) and, if Inno Setup is installed, `artifacts/StandFlow-{version}-setup.exe`. If `ISCC.exe` is missing, the script warns (`winget install JRSoftware.InnoSetup`) and still produces the portable ZIP. The `artifacts/` folder is not versioned.
 
-Para regenerar el icono: `./tools/make-icon.ps1` y commitear `src/StandFlow.Desktop/Resources/Assets/standflow.ico`.
+To regenerate the icon: `./tools/make-icon.ps1`, then commit `src/StandFlow.Desktop/Resources/Assets/standflow.ico`.
 
-## Datos y registros
+## Data and logs
 
-| Modo | Datos | Base de datos | Logs |
+| Mode | Data | Database | Logs |
 |---|---|---|---|
-| Instalado | `%LocalAppData%\StandFlow` | `standflow.db` | `logs\standflow-*.log` |
-| Portable (hay `portable.txt` junto al exe) | `data\` junto al exe | `data\standflow.db` | `data\logs\` |
+| Installed | `%LocalAppData%\StandFlow` | `standflow.db` | `logs\standflow-*.log` |
+| Portable (`portable.txt` next to the exe) | `data\` next to the exe | `data\standflow.db` | `data\logs\` |
 
-Los logs rotan a diario (14 archivos, 10 MB máx.). Instancia única mediante el Mutex `Local\StandFlow.SingleInstance`; identificador de aplicación (AUMID) `StandFlow.App`.
+Logs rotate daily (14 files, 10 MB max). The app runs as a single instance through the mutex `Local\StandFlow.SingleInstance`; its application user model ID (AUMID) is `StandFlow.App`.
 
-## Dependencias (Directory.Packages.props)
+## Design
 
-| Paquete | Versión |
-|---|---|
-| Microsoft.EntityFrameworkCore.Sqlite / .Design | 10.0.15 |
-| Microsoft.Extensions.Hosting / Logging.Abstractions | 10.0.15 |
-| Microsoft.Toolkit.Uwp.Notifications | 7.1.3 |
-| System.Windows.Extensions | 10.0.15 |
-| System.Drawing.Common | 10.0.15 (fijado, ver nota) |
-| WPF-UI | 4.3.0 |
-| CommunityToolkit.Mvvm | 8.4.2 |
-| LiveChartsCore.SkiaSharpView.WPF | 2.2.0 |
-| H.NotifyIcon.Wpf | 2.4.1 |
-| Serilog.Extensions.Hosting | 10.0.0 |
-| Serilog.Sinks.File | 7.0.0 |
-| xunit.v3 | 4.0.3 |
-| xunit.runner.visualstudio | 3.1.5 |
-| Microsoft.NET.Test.Sdk | 18.0.1 |
+The full design (architecture, data model, timer rules, distribution) is in [docs/superpowers/specs/2026-11-27-standflow-design.md](docs/superpowers/specs/2026-11-27-standflow-design.md) (Spanish). The implementation plan is in `docs/superpowers/plans/`.
 
-Notas: `Microsoft.Toolkit.Uwp.Notifications` 7.1.3 arrastra `System.Drawing.Common` 4.7.0 (vulnerabilidad crítica, NU1904); se fija la versión parcheada con pinning transitivo de paquetes centralizados. Las versiones se gestionan de forma central en `Directory.Packages.props`.
+## Support the project
 
-## Decisiones clave
+If StandFlow is useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/Ferdysd96). The app itself is free.
 
-El diseño completo (arquitectura, modelo de datos, reglas del temporizador, distribución) está en [docs/superpowers/specs/2026-11-27-standflow-design.md](docs/superpowers/specs/2026-11-27-standflow-design.md); el plan de implementación en `docs/superpowers/plans/`.
+## License
 
-Instalación y uso para personas usuarias: [docs/INSTALL.md](docs/INSTALL.md).
+[MIT](LICENSE) © 2026 Ferdys Durán
