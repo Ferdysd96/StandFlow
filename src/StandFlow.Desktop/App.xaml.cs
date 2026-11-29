@@ -121,7 +121,10 @@ public partial class App : System.Windows.Application
             services.GetRequiredService<INotificationService>().Activated += OnNotificationActivated;
 
             await InitializeDatabaseAsync(services, paths);
-            await ApplyStoredLanguageAsync(services);
+            var storedLanguage = await ReadStoredLanguageAsync(services);
+            // Se aplica aquí, en el cuerpo de OnStartup y no dentro de un método async anidado: CurrentCulture y
+            // CurrentUICulture viajan con el ExecutionContext, y lo fijado en un async hijo se pierde al volver.
+            _language!.Apply(storedLanguage);
             var session = _session;
             await Task.Run(() => session.InitializeAsync());
             errors.AttachSession(session);
@@ -216,17 +219,21 @@ public partial class App : System.Windows.Application
         });
     }
 
-    /// <summary>Lee el idioma guardado y lo aplica (antes de restaurar la sesión y de crear la interfaz).</summary>
-    private async Task ApplyStoredLanguageAsync(IServiceProvider services)
+    /// <summary>
+    /// Lee el idioma guardado ("" = Windows; null si no se pudo leer). Solo lee: aplicarlo es cosa de OnStartup,
+    /// porque la cultura fijada dentro de un método async no es visible para quien lo espera.
+    /// </summary>
+    private async Task<string?> ReadStoredLanguageAsync(IServiceProvider services)
     {
         try
         {
             var stored = await Task.Run(() => services.GetRequiredService<ISettingsRepository>().GetAsync());
-            _language!.Apply(stored.Language);
+            return stored.Language;
         }
         catch (Exception ex)
         {
             _log?.Warning(ex, "No se pudo leer el idioma guardado: se usa el de Windows.");
+            return null;
         }
     }
 
