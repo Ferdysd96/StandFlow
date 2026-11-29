@@ -45,7 +45,9 @@ public static class PackageIdentity
             _ = Package.Current;
             return true;
         }
-        catch (System.Runtime.InteropServices.COMException ex) when (ex.HResult == NoPackageHResult)
+        // WinRT puede envolver el error como InvalidOperationException (no COMException) según el build:
+        // comparar el HResult cubre ambos casos.
+        catch (Exception ex) when (ex.HResult == NoPackageHResult)
         {
             return false;
         }
