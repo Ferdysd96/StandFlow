@@ -47,6 +47,8 @@ public sealed partial class RoutinesViewModel(
     private RoutineDurations _activeDurations = RoutineDurations.Moderate;
     private string _activeName = "";
     private Guid? _editId;
+    /// <summary>Perfil en edición (null al crear): su nombre guardado y mostrado sirven para no persistir la traducción.</summary>
+    private ProfileItem? _editItem;
 
     public ObservableCollection<ProfileItem> Profiles { get; } = [];
 
@@ -205,6 +207,7 @@ public sealed partial class RoutinesViewModel(
     {
         ClearFeedback();
         _editId = null;
+        _editItem = null;
         EditorTitle = Strings.EditorNewTitle;
         EditName = "";
         EditSitting = 60;
@@ -220,8 +223,10 @@ public sealed partial class RoutinesViewModel(
         if (item is null || item.IsBuiltIn) return;
         ClearFeedback();
         _editId = item.Id;
+        _editItem = item;
         EditorTitle = Strings.EditorEditTitle;
-        EditName = item.Name;
+        // Se muestra el nombre traducido; al guardar, ProfileNames.ResolveEditedName evita persistirlo.
+        EditName = item.DisplayName;
         EditSitting = item.SittingMinutes;
         EditStanding = item.StandingMinutes;
         EditMovement = item.MovementMinutes;
@@ -240,7 +245,8 @@ public sealed partial class RoutinesViewModel(
     private async Task SaveProfileAsync()
     {
         ClearFeedback();
-        var name = EditName;
+        var editItem = _editItem;
+        var name = editItem is null ? EditName : ProfileNames.ResolveEditedName(editItem.Name, editItem.DisplayName, EditName);
         var sitting = ToMinutes(EditSitting);
         var standing = ToMinutes(EditStanding);
         var movementEnabled = EditMovementEnabled;

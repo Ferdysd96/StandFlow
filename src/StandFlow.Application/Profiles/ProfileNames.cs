@@ -30,4 +30,16 @@ public static class ProfileNames
 
         return profile.Name;
     }
+
+    /// <summary>
+    /// Nombre a guardar tras editar un perfil cuyo campo se precargó con <see cref="Display"/>: si el texto sigue
+    /// siendo el nombre mostrado, se conserva el nombre guardado (nunca se persiste la traducción); si el usuario
+    /// lo cambió, se usa lo que escribió.
+    /// </summary>
+    public static string ResolveEditedName(RoutineProfile original, string editedText) =>
+        ResolveEditedName(original.Name, Display(original), editedText);
+
+    /// <summary>Igual que la sobrecarga con perfil, a partir del nombre guardado y del mostrado.</summary>
+    public static string ResolveEditedName(string savedName, string displayName, string editedText) =>
+        string.Equals(editedText?.Trim(), displayName.Trim(), StringComparison.Ordinal) ? savedName : editedText ?? "";
 }
