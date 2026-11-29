@@ -293,6 +293,11 @@ public static class Strings
     public static string SettingsDataHint => Get(nameof(SettingsDataHint));
     public static string HistoryRecordsHeader => Get(nameof(HistoryRecordsHeader));
     public static string StatsTopHeader => Get(nameof(StatsTopHeader));
+    public static string SettingsLanguage => Get(nameof(SettingsLanguage));
+    public static string SettingsLanguageHint => Get(nameof(SettingsLanguageHint));
+    public static string LanguageAutomatic => Get(nameof(LanguageAutomatic));
+    public static string LanguageRestartNotice => Get(nameof(LanguageRestartNotice));
+    public static string ActionRestartNow => Get(nameof(ActionRestartNow));
 
     public static string Format(string format, params object[] args) =>
         string.Format(CultureInfo.CurrentCulture, format, args);

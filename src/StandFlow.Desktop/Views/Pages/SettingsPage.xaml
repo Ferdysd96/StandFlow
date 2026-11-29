@@ -13,6 +13,7 @@
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">
     <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <!-- Separador entre filas de una misma tarjeta. -->
         <Style x:Key="RowDivider" TargetType="Border">
             <Setter Property="Height" Value="1" />
@@ -41,6 +42,22 @@
                         IsOpen="{Binding HasNotice, Mode=TwoWay}"
                         Message="{Binding NoticeMessage}"
                         AutomationProperties.Name="{Binding NoticeMessage}" />
+            <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="6"
+                    Background="{DynamicResource SfDividerBrush}"
+                    Visibility="{Binding RestartRequired, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="{x:Static res:Strings.LanguageRestartNotice}" />
+                    <ui:Button Grid.Column="1" Margin="12,0,0,0"
+                               Content="{x:Static res:Strings.ActionRestartNow}"
+                               Command="{Binding RestartCommand}"
+                               AutomationProperties.Name="{x:Static res:Strings.ActionRestartNow}" />
+                </Grid>
+            </Border>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,8,28,12">
@@ -121,6 +138,15 @@
                                           SelectedItem="{Binding SelectedTheme}"
                                           DisplayMemberPath="Label"
                                           AutomationProperties.Name="{x:Static res:Strings.SettingsTheme}" />
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Margin="0,16,0,4" Text="{x:Static res:Strings.SettingsLanguage}" />
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Languages}"
+                                          SelectedItem="{Binding SelectedLanguage}"
+                                          DisplayMemberPath="Label"
+                                          AutomationProperties.Name="{x:Static res:Strings.SettingsLanguage}" />
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="{x:Static res:Strings.SettingsLanguageHint}" />
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Margin="0,16,0,4" Text="{x:Static res:Strings.SettingsTransition}" />
                                 <ComboBox HorizontalAlignment="Stretch"

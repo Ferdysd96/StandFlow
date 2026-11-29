@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using StandFlow.Application.Abstractions;
+using StandFlow.Application.Localization;
 using StandFlow.Application.Monitoring;
 using StandFlow.Application.Sessions;
 using StandFlow.Application.Settings;
@@ -47,16 +49,22 @@ public partial class App : System.Windows.Application
     private Task? _exitTask;
     private SplashScreen? _splash;
     private DateTime _splashShownAt;
+    private LanguageService? _language;
+    private string _exePath = "";
+
+    /// <summary>Espera máxima de una instancia reiniciada a que la anterior suelte la instancia única.</summary>
+    private static readonly TimeSpan RestartWait = TimeSpan.FromSeconds(15);
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // Interfaz en español (Chile): formatos de fecha de los DatePicker y números.
-        var culture = System.Globalization.CultureInfo.GetCultureInfo("es-CL");
-        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
-        System.Globalization.CultureInfo.CurrentCulture = culture;
+        // Primero se capturan las culturas de Windows; hasta leer el ajuste guardado se usa el idioma de Windows
+        // (así también salen en el idioma correcto los avisos de error de arranque).
+        _language = new LanguageService();
+        _language.Apply(LocalizationService.Automatic);
         var options = StartupOptions.Parse(e.Args);
         var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "StandFlow.exe");
+        _exePath = exePath;
 
         if (options.Cleanup)
         {
@@ -65,7 +73,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _instance = SingleInstanceGuard.TryAcquire(() => Dispatcher.BeginInvoke(OnActivateRequested));
+        _instance = AcquireInstance(options.Restarted);
         if (_instance is null)
         {
             SingleInstanceGuard.SignalExisting();
@@ -104,7 +112,7 @@ public partial class App : System.Windows.Application
         IServiceProvider services;
         try
         {
-            _host = AppHostBuilder.Build(paths, exePath, _rootLogger);
+            _host = AppHostBuilder.Build(paths, exePath, _rootLogger, _language!);
             services = _host.Services;
 
             // Resolución anticipada (arranque en frío por un toast): SessionService se suscribe a las activaciones
@@ -113,6 +121,7 @@ public partial class App : System.Windows.Application
             services.GetRequiredService<INotificationService>().Activated += OnNotificationActivated;
 
             await InitializeDatabaseAsync(services, paths);
+            await ApplyStoredLanguageAsync(services);
             var session = _session;
             await Task.Run(() => session.InitializeAsync());
             errors.AttachSession(session);
@@ -141,6 +150,21 @@ public partial class App : System.Windows.Application
             MessageBox.Show(Strings.Format(Strings.ErrorFatalMessage, paths.LogsDirectory), Strings.AppName,
                 MessageBoxButton.OK, MessageBoxImage.Error);
             await ExitAsync(exitCode: 1);
+        }
+    }
+
+    /// <summary>
+    /// Toma la instancia única. Tras un reinicio pedido desde Configuración, reintenta hasta que la instancia
+    /// anterior termine de salir.
+    /// </summary>
+    private SingleInstanceGuard? AcquireInstance(bool waitForPrevious)
+    {
+        var deadline = DateTime.UtcNow + RestartWait;
+        while (true)
+        {
+            var guard = SingleInstanceGuard.TryAcquire(() => Dispatcher.BeginInvoke(OnActivateRequested));
+            if (guard is not null || !waitForPrevious || DateTime.UtcNow >= deadline) return guard;
+            Thread.Sleep(200);
         }
     }
 
@@ -192,9 +216,24 @@ public partial class App : System.Windows.Application
         });
     }
 
+    /// <summary>Lee el idioma guardado y lo aplica (antes de restaurar la sesión y de crear la interfaz).</summary>
+    private async Task ApplyStoredLanguageAsync(IServiceProvider services)
+    {
+        try
+        {
+            var stored = await Task.Run(() => services.GetRequiredService<ISettingsRepository>().GetAsync());
+            _language!.Apply(stored.Language);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warning(ex, "No se pudo leer el idioma guardado: se usa el de Windows.");
+        }
+    }
+
     /// <summary>En el hilo de UI: eventos del sistema, ventana, tema, monitores y bandeja.</summary>
     private void StartShell(IServiceProvider services, StartupOptions options)
     {
+        _language!.ConfigureWpf();
         var session = _session!;
 
         // SystemEvents usa la bomba de mensajes del hilo que crea la fuente: debe ser el de UI.
@@ -202,6 +241,7 @@ public partial class App : System.Windows.Application
 
         _lifetime = services.GetRequiredService<AppLifetime>();
         _lifetime.SetExitHandler(() => ExitAsync());
+        _lifetime.SetRestartHandler(RestartAsync);
         _window = services.GetRequiredService<MainWindow>();
         _navigation = services.GetRequiredService<NavigationService>();
 
@@ -242,6 +282,22 @@ public partial class App : System.Windows.Application
 
     /// <summary>"Salir" (§6): guarda la sesión, libera monitores, host y bandeja, y termina. Idempotente.</summary>
     private Task ExitAsync(int exitCode = 0) => _exitTask ??= ExitCoreAsync(exitCode);
+
+    /// <summary>"Reiniciar ahora": lanza una instancia nueva (espera la salida de esta) y sale guardando la sesión.</summary>
+    private Task RestartAsync()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(_exePath, "--restarted") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _log?.Error(ex, "No se pudo lanzar la nueva instancia para reiniciar.");
+            return Task.CompletedTask;
+        }
+
+        return ExitAsync();
+    }
 
     private async Task ExitCoreAsync(int exitCode)
     {

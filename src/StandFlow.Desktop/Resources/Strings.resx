@@ -883,4 +883,19 @@ Detalles en:
   <data name="StatsTopHeader" xml:space="preserve">
     <value>Resumen del período</value>
   </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="SettingsLanguageHint" xml:space="preserve">
+    <value>Idioma de la interfaz, las notificaciones y las exportaciones. Se aplica al reiniciar la aplicación.</value>
+  </data>
+  <data name="LanguageAutomatic" xml:space="preserve">
+    <value>Automático (idioma de Windows)</value>
+  </data>
+  <data name="LanguageRestartNotice" xml:space="preserve">
+    <value>Reinicia StandFlow para aplicar el nuevo idioma.</value>
+  </data>
+  <data name="ActionRestartNow" xml:space="preserve">
+    <value>Reiniciar ahora</value>
+  </data>
 </root>

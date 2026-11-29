@@ -8,7 +8,9 @@ using Microsoft.Extensions.Logging;
 
 using StandFlow.Application;
 using StandFlow.Application.Abstractions;
+using StandFlow.Application.Localization;
 using StandFlow.Application.Settings;
+using StandFlow.Desktop.Hosting;
 using StandFlow.Desktop.Resources;
 using StandFlow.Desktop.Services;
 using StandFlow.Domain;
@@ -30,6 +32,8 @@ public sealed partial class SettingsViewModel(
     DialogService dialogs,
     AppPaths paths,
     UiDispatcher ui,
+    LanguageService language,
+    AppLifetime lifetime,
     ILogger<SettingsViewModel> logger) : SectionViewModel(Strings.NavSettings, Strings.SettingsDescription)
 {
     private static readonly HashSet<string> Fields =
@@ -37,7 +41,7 @@ public sealed partial class SettingsViewModel(
         nameof(SelectedTheme), nameof(SelectedTransition), nameof(SoundEnabled), nameof(SoundVolume),
         nameof(EarlyReminderMinutes), nameof(SnoozeMinutes), nameof(NotifyOutsideWorkHours), nameof(IdleAutoPause),
         nameof(IdleThresholdMinutes), nameof(PauseOnLock), nameof(StartWithWindows), nameof(MinimizeToTrayOnClose),
-        nameof(DisplayName),
+        nameof(DisplayName), nameof(SelectedLanguage),
     ];
 
     private bool _attached;
@@ -58,8 +62,22 @@ public sealed partial class SettingsViewModel(
         new(TransitionMode.Auto, Strings.TransitionAuto),
     ];
 
+    public IReadOnlyList<Option<string>> Languages { get; } =
+    [
+        new(LocalizationService.Automatic, Strings.LanguageAutomatic),
+        new("en", "English"),
+        new("de", "Deutsch"),
+        new("es", "Español"),
+        new("fr", "Français"),
+        new("pt-BR", "Português (Brasil)"),
+    ];
+
     [ObservableProperty] private Option<AppTheme>? _selectedTheme;
     [ObservableProperty] private Option<TransitionMode>? _selectedTransition;
+    [ObservableProperty] private Option<string>? _selectedLanguage;
+
+    /// <summary>El idioma guardado difiere del aplicado en esta ejecución: hay que reiniciar.</summary>
+    [ObservableProperty] private bool _restartRequired;
     [ObservableProperty] private bool _soundEnabled = true;
     [ObservableProperty] private double _soundVolume = 70;
     [ObservableProperty] private double? _earlyReminderMinutes = 1;
@@ -148,6 +166,8 @@ public sealed partial class SettingsViewModel(
         {
             SelectedTheme = Themes.First(o => o.Value == s.Theme);
             SelectedTransition = Transitions.First(o => o.Value == s.TransitionMode);
+            SelectedLanguage = Languages.First(o => o.Value == LocalizationService.Normalize(s.Language));
+            RestartRequired = IsRestartRequired(s.Language);
             SoundEnabled = s.SoundEnabled;
             SoundVolume = s.SoundVolume;
             EarlyReminderMinutes = s.EarlyReminderMinutes;
@@ -185,6 +205,7 @@ public sealed partial class SettingsViewModel(
         var autostart = StartWithWindows;
         var tray = MinimizeToTrayOnClose;
         var displayName = DisplayName;
+        var languageSetting = SelectedLanguage?.Value ?? LocalizationService.Automatic;
 
         try
         {
@@ -205,12 +226,14 @@ public sealed partial class SettingsViewModel(
                 s.StartWithWindows = autostart;
                 s.MinimizeToTrayOnClose = tray;
                 s.DisplayName = displayName;
+                s.Language = languageSetting;
                 await settings.SaveAsync(s);
             });
             // Si el usuario siguió editando durante el guardado, el formulario sigue modificado.
             if (version == _version) IsDirty = false;
             NoticeMessage = Strings.SettingsSavedMessage;
             HasNotice = true;
+            RestartRequired = IsRestartRequired(languageSetting);
         }
         catch (ValidationException ex)
         {
@@ -235,6 +258,11 @@ public sealed partial class SettingsViewModel(
             return Task.CompletedTask;
         });
     }
+
+    private bool IsRestartRequired(string? setting) => language.Resolve(setting) != language.ActiveCode;
+
+    [RelayCommand]
+    private Task RestartAsync() => lifetime.RequestRestartAsync();
 
     [RelayCommand]
     private void OpenDataFolder() => OpenFolder(paths.DataDirectory);

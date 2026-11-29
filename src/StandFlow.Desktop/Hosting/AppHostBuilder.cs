@@ -40,7 +40,7 @@ public static class AppHostBuilder
             outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
-    public static IHost Build(AppPaths paths, string exePath, Serilog.ILogger logger)
+    public static IHost Build(AppPaths paths, string exePath, Serilog.ILogger logger, LanguageService language)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -50,6 +50,7 @@ public static class AppHostBuilder
         var services = builder.Services;
         services.AddLogging();
         services.AddSerilog(logger, dispose: false);
+        services.AddSingleton(language);
 
         services.AddStandFlowInfrastructure(paths);
         services.AddStandFlowPlatform(exePath);
