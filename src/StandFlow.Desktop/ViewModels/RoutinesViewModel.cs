@@ -150,7 +150,7 @@ public sealed partial class RoutinesViewModel(
         Profiles.Clear();
         foreach (var p in all) Profiles.Add(new ProfileItem(p, p.Id == active.Id));
         _activeDurations = active.ToDurations();
-        _activeName = active.Name;
+        _activeName = ProfileNames.Display(active);
         RecalculateEstimate();
     }
 

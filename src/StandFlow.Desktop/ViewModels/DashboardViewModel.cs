@@ -170,7 +170,7 @@ public sealed partial class DashboardViewModel : SectionViewModel
         try
         {
             var profile = await _profiles.GetActiveAsync();
-            RoutineText = Strings.Format(Strings.RoutinePillFormat, profile.Name);
+            RoutineText = Strings.Format(Strings.RoutinePillFormat, ProfileNames.Display(profile));
         }
         catch (Exception ex)
         {

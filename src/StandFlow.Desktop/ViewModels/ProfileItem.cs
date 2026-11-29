@@ -1,3 +1,4 @@
+using StandFlow.Application.Profiles;
 using StandFlow.Desktop.Resources;
 using StandFlow.Domain.Entities;
 
@@ -7,7 +8,7 @@ namespace StandFlow.Desktop.ViewModels;
 public sealed class ProfileItem(RoutineProfile profile, bool isActive)
 {
     public Guid Id { get; } = profile.Id;
-    public string Name { get; } = profile.Name;
+    public string Name { get; } = ProfileNames.Display(profile);
     public int SittingMinutes { get; } = profile.SittingMinutes;
     public int StandingMinutes { get; } = profile.StandingMinutes;
     public int MovementMinutes { get; } = profile.MovementMinutes;
