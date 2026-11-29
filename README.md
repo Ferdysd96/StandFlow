@@ -33,6 +33,20 @@ La compilación trata las advertencias como errores (`TreatWarningsAsErrors`).
 
 Argumentos de la aplicación: `--minimized` (inicia en la bandeja) y `--cleanup` (elimina los registros que crea la app, como el inicio automático y el registro de notificaciones; lo usa el desinstalador).
 
+## Idiomas
+
+La aplicación usa el idioma de Windows (inglés, alemán, español, francés o portugués de Brasil); si no está soportado usa inglés. Se puede fijar en Configuración > Apariencia > Idioma (se aplica al reiniciar).
+
+Los textos están en `src/StandFlow.Desktop/Resources/Strings*.resx` (interfaz) y `src/StandFlow.Application/Resources/Messages*.resx` (notificaciones, validaciones y CSV). El archivo sin sufijo es el inglés (idioma neutro); cada idioma tiene su `*.<código>.resx`.
+
+Para agregar un idioma:
+
+1. Copiar `Strings.resx` y `Messages.resx` como `Strings.<código>.resx` y `Messages.<código>.resx`, y traducir los valores con `tools/Set-ResxValues.ps1`.
+2. Añadir el código a `LocalizationService` (`SupportedCodes`, `Resolve` y `FormatCulture`) y a `SettingsViewModel.Languages`.
+3. Añadir el código a `ResourceParityTests` y a `LocalizedMessagesTests`.
+
+`ResourceParityTests` falla si a un idioma le falta una clave o cambia los placeholders `{n}`.
+
 ## Migraciones
 
 La herramienta `dotnet-ef` está fijada en `.config/dotnet-tools.json`:
