@@ -34,7 +34,7 @@
     <value>Laufende Aktivität, verbleibende Zeit und Fortschritt des Arbeitstags.</value>
   </data>
   <data name="RoutinesDescription" xml:space="preserve">
-    <value>Erstelle, passe an und verwalte deine Arbeits- und Pausenprofile.</value>
+    <value>Erstelle, bearbeite und verwalte deine Arbeits- und Pausenprofile.</value>
   </data>
   <data name="StatisticsDescription" xml:space="preserve">
     <value>Analysiere deine Aktivität, deinen Fortschritt und die Einhaltung deiner Ziele.</value>
@@ -53,7 +53,7 @@
     <comment>{0} = minutos restantes del segmento</comment>
   </data>
   <data name="TrayAwaitingFormat" xml:space="preserve">
-    <value>Zeit für den Wechsel zu {0}</value>
+    <value>Zeit zum Wechseln: {0}</value>
     <comment>{0} = nombre de la próxima actividad</comment>
   </data>
   <data name="TrayPausedFormat" xml:space="preserve">
@@ -287,7 +287,7 @@ Details unter:
     <value>Mit dem Profil, das du gerade bearbeitest</value>
   </data>
   <data name="EstimateWorkdayFormat" xml:space="preserve">
-    <value>Arbeitstag mit {0}</value>
+    <value>Arbeitstag: {0}</value>
   </data>
   <data name="EstimateLineFormat" xml:space="preserve">
     <value>{0} ({1} %)</value>
@@ -359,7 +359,7 @@ Details unter:
     <value>Bei Inaktivität automatisch pausieren</value>
   </data>
   <data name="SettingsIdleThreshold" xml:space="preserve">
-    <value>Schwellenwert für Inaktivität (Min.)</value>
+    <value>Inaktivitätsschwelle (Min.)</value>
   </data>
   <data name="SettingsSystem" xml:space="preserve">
     <value>System</value>
@@ -416,7 +416,7 @@ Details unter:
     <value>Wechseln zu</value>
   </data>
   <data name="DashboardSwitchToFormat" xml:space="preserve">
-    <value>Zu {0} wechseln</value>
+    <value>Wechseln zu: {0}</value>
   </data>
   <data name="DashboardMovementDisabled" xml:space="preserve">
     <value>Bewegung ist in der aktiven Routine deaktiviert.</value>
@@ -431,7 +431,7 @@ Details unter:
     <value>Läuft</value>
   </data>
   <data name="StateAwaiting" xml:space="preserve">
-    <value>Warte auf Bestätigung</value>
+    <value>Bestätigung ausstehend</value>
   </data>
   <data name="StatePausedFormat" xml:space="preserve">
     <value>Pausiert ({0})</value>
@@ -458,7 +458,7 @@ Details unter:
     <value>Verbleibende Zeit</value>
   </data>
   <data name="CaptionOvertime" xml:space="preserve">
-    <value>Überzeit</value>
+    <value>Überzogen</value>
   </data>
   <data name="CaptionPaused" xml:space="preserve">
     <value>Pausiert</value>
@@ -482,7 +482,7 @@ Details unter:
     <value>Gewechselt</value>
   </data>
   <data name="ActionSnoozeFormat" xml:space="preserve">
-    <value>{0} Min. später erinnern</value>
+    <value>Später ({0} Min.)</value>
   </data>
   <data name="ActionEndDay" xml:space="preserve">
     <value>Arbeitstag beenden</value>
@@ -599,7 +599,7 @@ Details unter:
     <value>Abgeschlossene Aktivitäten</value>
   </data>
   <data name="StatSkipped" xml:space="preserve">
-    <value>Übersprungene Aktivitäten</value>
+    <value>Ausgelassene Aktivitäten</value>
   </data>
   <data name="StatCompliance" xml:space="preserve">
     <value>Einhaltung</value>
@@ -710,7 +710,7 @@ Details unter:
     <value>Vorzeitig beendet</value>
   </data>
   <data name="StatusSkipped" xml:space="preserve">
-    <value>Übersprungen</value>
+    <value>Ausgelassen</value>
   </data>
   <data name="StatusInterrupted" xml:space="preserve">
     <value>Unterbrochen</value>
@@ -728,7 +728,7 @@ Details unter:
     <value>Manueller Wechsel</value>
   </data>
   <data name="ReasonReset" xml:space="preserve">
-    <value>Zurückgesetzt</value>
+    <value>Neu gestartet</value>
   </data>
   <data name="ReasonDayEnded" xml:space="preserve">
     <value>Arbeitstag beendet</value>

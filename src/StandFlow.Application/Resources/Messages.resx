@@ -16,7 +16,7 @@
     <value>Time to stand up</value>
   </data>
   <data name="TransitionToStandingBody" xml:space="preserve">
-    <value>You have been sitting for {0} min.</value>
+    <value>You've been sitting for {0} min.</value>
     <comment>{0} = minutos sentado</comment>
   </data>
   <data name="TransitionToSittingTitle" xml:space="preserve">
@@ -195,7 +195,7 @@
     <value>Automatic transition</value>
   </data>
   <data name="CsvReasonSkip" xml:space="preserve">
-    <value>Skipped</value>
+    <value>Manual skip</value>
   </data>
   <data name="CsvReasonManualSwitch" xml:space="preserve">
     <value>Manual switch</value>

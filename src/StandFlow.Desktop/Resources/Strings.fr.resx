@@ -53,7 +53,7 @@
     <comment>{0} = minutos restantes del segmento</comment>
   </data>
   <data name="TrayAwaitingFormat" xml:space="preserve">
-    <value>C'est le moment de passer à {0}</value>
+    <value>Il est temps de changer : {0}</value>
     <comment>{0} = nombre de la próxima actividad</comment>
   </data>
   <data name="TrayPausedFormat" xml:space="preserve">
@@ -347,7 +347,7 @@ Détails dans :
     <value>Rappel anticipé (min, 0 = désactivé)</value>
   </data>
   <data name="SettingsSnooze" xml:space="preserve">
-    <value>Reporter (min)</value>
+    <value>Délai de report (min)</value>
   </data>
   <data name="SettingsNotifyOutside" xml:space="preserve">
     <value>Notifier en dehors des heures de travail</value>
@@ -356,7 +356,7 @@ Détails dans :
     <value>Inactivité</value>
   </data>
   <data name="SettingsIdleAutoPause" xml:space="preserve">
-    <value>Mettre en pause automatiquement en cas d'inactivité</value>
+    <value>Pause auto. en cas d'inactivité</value>
   </data>
   <data name="SettingsIdleThreshold" xml:space="preserve">
     <value>Seuil d'inactivité (min)</value>
@@ -416,7 +416,7 @@ Détails dans :
     <value>Passer à</value>
   </data>
   <data name="DashboardSwitchToFormat" xml:space="preserve">
-    <value>Passer à {0}</value>
+    <value>Passer à : {0}</value>
   </data>
   <data name="DashboardMovementDisabled" xml:space="preserve">
     <value>Le mouvement est désactivé dans la routine active.</value>
@@ -473,7 +473,7 @@ Détails dans :
     <value>Passer</value>
   </data>
   <data name="ActionReset" xml:space="preserve">
-    <value>Redémarrer le segment</value>
+    <value>Recommencer le segment</value>
   </data>
   <data name="ActionExtend5" xml:space="preserve">
     <value>+5 min</value>
@@ -488,7 +488,7 @@ Détails dans :
     <value>Terminer la journée</value>
   </data>
   <data name="ActionKeepWorking" xml:space="preserve">
-    <value>Continuer à travailler</value>
+    <value>Continuer</value>
   </data>
   <data name="ActionDismiss" xml:space="preserve">
     <value>Fermer</value>
@@ -599,7 +599,7 @@ Détails dans :
     <value>Sessions terminées</value>
   </data>
   <data name="StatSkipped" xml:space="preserve">
-    <value>Sessions ignorées</value>
+    <value>Sessions omises</value>
   </data>
   <data name="StatCompliance" xml:space="preserve">
     <value>Respect du plan</value>
@@ -710,7 +710,7 @@ Détails dans :
     <value>Terminée plus tôt</value>
   </data>
   <data name="StatusSkipped" xml:space="preserve">
-    <value>Ignorée</value>
+    <value>Omise</value>
   </data>
   <data name="StatusInterrupted" xml:space="preserve">
     <value>Interrompue</value>
@@ -722,13 +722,13 @@ Détails dans :
     <value>Transition automatique</value>
   </data>
   <data name="ReasonSkip" xml:space="preserve">
-    <value>Passée</value>
+    <value>Sautée</value>
   </data>
   <data name="ReasonManualSwitch" xml:space="preserve">
     <value>Changement manuel</value>
   </data>
   <data name="ReasonReset" xml:space="preserve">
-    <value>Réinitialisation</value>
+    <value>Recommencé</value>
   </data>
   <data name="ReasonDayEnded" xml:space="preserve">
     <value>Fin de journée</value>
@@ -827,7 +827,7 @@ Détails dans :
     <value>Prochaines activités</value>
   </data>
   <data name="UpcomingCurrentSuffix" xml:space="preserve">
-    <value>(actuelle)</value>
+    <value>(en cours)</value>
   </data>
   <data name="UpcomingRemainingSuffix" xml:space="preserve">
     <value>restantes</value>
@@ -857,7 +857,7 @@ Détails dans :
     <value>Joue un son avec les notifications.</value>
   </data>
   <data name="SettingsInactivityHint" xml:space="preserve">
-    <value>Mets en pause automatiquement si aucune activité du clavier ou de la souris n'est détectée.</value>
+    <value>Met en pause automatiquement si aucune activité du clavier ou de la souris n'est détectée.</value>
   </data>
   <data name="SettingsSystemHint" xml:space="preserve">
     <value>Comment StandFlow s'intègre à Windows.</value>

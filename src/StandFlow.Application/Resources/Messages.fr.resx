@@ -37,7 +37,7 @@
     <value>Rappel</value>
   </data>
   <data name="EarlyReminderTitle" xml:space="preserve">
-    <value>Dans {0} min, c'est le moment de : {1}</value>
+    <value>Dans {0} min : {1}</value>
     <comment>{0} = minutos de anticipación, {1} = próxima actividad</comment>
   </data>
   <data name="GoalTitle" xml:space="preserve">
@@ -78,7 +78,7 @@
     <value>Terminer</value>
   </data>
   <data name="ButtonKeepWorking" xml:space="preserve">
-    <value>Continuer à travailler</value>
+    <value>Continuer</value>
   </data>
   <data name="ActivitySitting" xml:space="preserve">
     <value>Assis</value>
@@ -180,7 +180,7 @@
     <value>Terminée plus tôt</value>
   </data>
   <data name="CsvStatusSkipped" xml:space="preserve">
-    <value>Ignorée</value>
+    <value>Omise</value>
   </data>
   <data name="CsvStatusInterrupted" xml:space="preserve">
     <value>Interrompue</value>
@@ -195,13 +195,13 @@
     <value>Transition automatique</value>
   </data>
   <data name="CsvReasonSkip" xml:space="preserve">
-    <value>Passée</value>
+    <value>Sautée</value>
   </data>
   <data name="CsvReasonManualSwitch" xml:space="preserve">
     <value>Changement manuel</value>
   </data>
   <data name="CsvReasonReset" xml:space="preserve">
-    <value>Réinitialisation</value>
+    <value>Recommencé</value>
   </data>
   <data name="CsvReasonDayEnded" xml:space="preserve">
     <value>Fin de journée</value>

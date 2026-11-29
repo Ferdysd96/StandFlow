@@ -203,7 +203,7 @@ Detalhes em:
     <value>Excluir perfil</value>
   </data>
   <data name="DeleteMessageFormat" xml:space="preserve">
-    <value>Excluir o perfil «{0}»? Esta ação não pode ser desfeita.</value>
+    <value>Excluir o perfil “{0}”? Esta ação não pode ser desfeita.</value>
   </data>
   <data name="ScheduleHeader" xml:space="preserve">
     <value>Jornada de trabalho</value>
@@ -392,7 +392,7 @@ Detalhes em:
     <value>Não foi possível abrir a pasta {0}.</value>
   </data>
   <data name="DashboardIdleTitle" xml:space="preserve">
-    <value>Não há nenhuma jornada em andamento</value>
+    <value>Nenhuma jornada em andamento</value>
   </data>
   <data name="DashboardIdleHint" xml:space="preserve">
     <value>Escolha com qual atividade você começa e inicie sua jornada.</value>
@@ -530,10 +530,10 @@ Detalhes em:
     <value>Encerrar jornada</value>
   </data>
   <data name="EndDayMessage" xml:space="preserve">
-    <value>A atividade em andamento e a jornada de hoje serão encerradas. Deseja encerrá-la?</value>
+    <value>A atividade em andamento e a jornada de hoje serão encerradas. Quer encerrá-la?</value>
   </data>
   <data name="EndPromptTitle" xml:space="preserve">
-    <value>Encerrar jornada?</value>
+    <value>Encerrar jornada de trabalho?</value>
   </data>
   <data name="EndPromptMessage" xml:space="preserve">
     <value>Seu horário de trabalho terminou. Você pode encerrar a jornada ou continuar trabalhando.</value>
@@ -599,7 +599,7 @@ Detalhes em:
     <value>Sessões concluídas</value>
   </data>
   <data name="StatSkipped" xml:space="preserve">
-    <value>Sessões ignoradas</value>
+    <value>Sessões omitidas</value>
   </data>
   <data name="StatCompliance" xml:space="preserve">
     <value>Cumprimento</value>
@@ -710,7 +710,7 @@ Detalhes em:
     <value>Encerrada antes</value>
   </data>
   <data name="StatusSkipped" xml:space="preserve">
-    <value>Ignorada</value>
+    <value>Omitida</value>
   </data>
   <data name="StatusInterrupted" xml:space="preserve">
     <value>Interrompida</value>
@@ -785,7 +785,7 @@ Detalhes em:
     <value>Excluir registro</value>
   </data>
   <data name="HistoryDeleteMessageFormat" xml:space="preserve">
-    <value>O registro de {0} de {1} será excluído. Esta ação não pode ser desfeita.</value>
+    <value>O registro de {0} em {1} será excluído. Esta ação não pode ser desfeita.</value>
   </data>
   <data name="DeleteConfirm" xml:space="preserve">
     <value>Excluir</value>

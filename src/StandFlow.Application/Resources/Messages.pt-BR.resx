@@ -20,7 +20,7 @@
     <comment>{0} = minutos sentado</comment>
   </data>
   <data name="TransitionToSittingTitle" xml:space="preserve">
-    <value>Hora de sentar</value>
+    <value>Hora de se sentar</value>
   </data>
   <data name="TransitionToSittingBody" xml:space="preserve">
     <value>{0} concluído.</value>
@@ -144,7 +144,7 @@
     <value>Já existe um perfil com esse nome.</value>
   </data>
   <data name="ProfileDurationRangeFormat" xml:space="preserve">
-    <value>A duração de «{0}» deve estar entre {1} e {2} minutos.</value>
+    <value>A duração de “{0}” deve estar entre {1} e {2} minutos.</value>
   </data>
   <data name="ProfileCopySuffix" xml:space="preserve">
     <value> (cópia)</value>
@@ -180,7 +180,7 @@
     <value>Encerrada antes</value>
   </data>
   <data name="CsvStatusSkipped" xml:space="preserve">
-    <value>Ignorada</value>
+    <value>Omitida</value>
   </data>
   <data name="CsvStatusInterrupted" xml:space="preserve">
     <value>Interrompida</value>

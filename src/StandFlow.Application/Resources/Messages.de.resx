@@ -27,7 +27,7 @@
     <comment>{0} = nombre de la actividad actual</comment>
   </data>
   <data name="TransitionToMovementTitle" xml:space="preserve">
-    <value>Geh oder dehn dich {0} Minuten lang</value>
+    <value>Beweg dich oder dehn dich {0} Minuten lang</value>
     <comment>{0} = minutos de movimiento del perfil</comment>
   </data>
   <data name="TransitionToMovementBody" xml:space="preserve">
@@ -65,7 +65,7 @@
     <value>Gewechselt</value>
   </data>
   <data name="ButtonSnooze" xml:space="preserve">
-    <value>{0} Min. später erinnern</value>
+    <value>Später ({0} Min.)</value>
     <comment>{0} = minutos de posponer</comment>
   </data>
   <data name="ButtonExtend5" xml:space="preserve">
@@ -99,7 +99,7 @@
     <value>Die Zeit für „Später erinnern“ muss zwischen 1 und 60 Minuten liegen.</value>
   </data>
   <data name="SettingsIdleRange" xml:space="preserve">
-    <value>Der Schwellenwert für Inaktivität muss zwischen 1 und 60 Minuten liegen.</value>
+    <value>Die Inaktivitätsschwelle muss zwischen 1 und 60 Minuten liegen.</value>
   </data>
   <data name="SettingsStandingGoalRange" xml:space="preserve">
     <value>Das Ziel für die Zeit im Stehen muss zwischen 0 und 600 Minuten liegen.</value>
@@ -180,7 +180,7 @@
     <value>Vorzeitig beendet</value>
   </data>
   <data name="CsvStatusSkipped" xml:space="preserve">
-    <value>Übersprungen</value>
+    <value>Ausgelassen</value>
   </data>
   <data name="CsvStatusInterrupted" xml:space="preserve">
     <value>Unterbrochen</value>
@@ -201,7 +201,7 @@
     <value>Manueller Wechsel</value>
   </data>
   <data name="CsvReasonReset" xml:space="preserve">
-    <value>Zurückgesetzt</value>
+    <value>Neu gestartet</value>
   </data>
   <data name="CsvReasonDayEnded" xml:space="preserve">
     <value>Arbeitstag beendet</value>

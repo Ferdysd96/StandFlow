@@ -287,7 +287,7 @@ Details at:
     <value>With the profile you're editing</value>
   </data>
   <data name="EstimateWorkdayFormat" xml:space="preserve">
-    <value>Workday of {0}</value>
+    <value>Workday: {0}</value>
   </data>
   <data name="EstimateLineFormat" xml:space="preserve">
     <value>{0} ({1} %)</value>
@@ -389,7 +389,7 @@ Details at:
     <value>Couldn't save. Check the application log and try again.</value>
   </data>
   <data name="ErrorOpenFolderFormat" xml:space="preserve">
-    <value>Couldn't open the {0} folder.</value>
+    <value>Couldn't open the folder {0}.</value>
   </data>
   <data name="DashboardIdleTitle" xml:space="preserve">
     <value>No workday in progress</value>
@@ -473,7 +473,7 @@ Details at:
     <value>Skip</value>
   </data>
   <data name="ActionReset" xml:space="preserve">
-    <value>Restart segment</value>
+    <value>Reset segment</value>
   </data>
   <data name="ActionExtend5" xml:space="preserve">
     <value>+5 min</value>
@@ -722,7 +722,7 @@ Details at:
     <value>Automatic transition</value>
   </data>
   <data name="ReasonSkip" xml:space="preserve">
-    <value>Skipped</value>
+    <value>Manual skip</value>
   </data>
   <data name="ReasonManualSwitch" xml:space="preserve">
     <value>Manual switch</value>
@@ -854,10 +854,10 @@ Details at:
     <value>Get reminders to change your posture.</value>
   </data>
   <data name="SettingsSoundHint" xml:space="preserve">
-    <value>Play a sound along with notifications.</value>
+    <value>Plays a sound along with notifications.</value>
   </data>
   <data name="SettingsInactivityHint" xml:space="preserve">
-    <value>Pause automatically when no keyboard or mouse activity is detected.</value>
+    <value>Pauses automatically when no keyboard or mouse activity is detected.</value>
   </data>
   <data name="SettingsSystemHint" xml:space="preserve">
     <value>How StandFlow integrates with Windows.</value>
