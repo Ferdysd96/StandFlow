@@ -126,6 +126,6 @@ public static class NotificationComposer
 
     private static int WholeMinutes(TimeSpan t) => (int)Math.Round(t.TotalMinutes, MidpointRounding.AwayFromZero);
 
-    private static string Format(string template, params object[] args) =>
-        string.Format(CultureInfo.InvariantCulture, template, args);
+    /// <summary>Misma cultura que el resto de textos de usuario (<see cref="Messages.Format"/>).</summary>
+    private static string Format(string template, params object[] args) => Messages.Format(template, args);
 }

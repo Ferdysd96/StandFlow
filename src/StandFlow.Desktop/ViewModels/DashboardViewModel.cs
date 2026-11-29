@@ -444,7 +444,7 @@ public sealed partial class DashboardViewModel : SectionViewModel
         var today = TimeZoneInfo.ConvertTime(_clock.UtcNow, zone).Date;
         var when = local.Date == today
             ? local.ToString("HH:mm", CultureInfo.InvariantCulture)
-            : local.ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+            : local.ToString("g", CultureInfo.CurrentCulture);
         return Strings.Format(format, when);
     }
 

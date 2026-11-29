@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using StandFlow.Application.Export;
@@ -75,6 +76,22 @@ public class CsvExporterTests
         Assert.Equal("Id,Fecha,Actividad,Inicio,Fin,PlanificadoMin,RealMin,PausadoMin,Estado,Motivo,Editado", lines[0]);
         Assert.Equal(
             "11111111-1111-1111-1111-111111111111,2026-11-30,Sentado,2026-11-30T10:00:00,2026-11-30T11:00:00,60.0,45.5,14.5,Completada,Transición planificada,No",
+            lines[1]);
+    }
+
+    [Fact]
+    public async Task Csv_takes_separator_and_decimals_from_the_explicit_format_culture_but_texts_from_the_ui_language()
+    {
+        using var _ = TestCulture.Use("en", "en-US");
+        using var ms = new MemoryStream();
+
+        await CsvExporter.WriteAsync(ms, [Seg()], TestZones.Minus3, CultureInfo.GetCultureInfo("es-CL"));
+
+        var bytes = ms.ToArray();
+        var lines = Lines(bytes);
+        Assert.Equal("Id;Date;Activity;Start;End;PlannedMin;ActualMin;PausedMin;Status;Reason;Edited", lines[0]);
+        Assert.Equal(
+            "11111111-1111-1111-1111-111111111111;2026-11-30;Sitting;2026-11-30T10:00:00;2026-11-30T11:00:00;60,0;45,5;14,5;Completed;Planned transition;No",
             lines[1]);
     }
 }

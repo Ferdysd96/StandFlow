@@ -42,6 +42,7 @@ public sealed partial class StatisticsViewModel : SectionViewModel
     private readonly ISnackbarService _snackbar;
     private readonly UiDispatcher _ui;
     private readonly IClock _clock;
+    private readonly LanguageService _language;
     private readonly ILogger<StatisticsViewModel> _logger;
     private readonly RefreshThrottle _throttle;
 
@@ -64,8 +65,10 @@ public sealed partial class StatisticsViewModel : SectionViewModel
         ISnackbarService snackbar,
         UiDispatcher ui,
         IClock clock,
+        LanguageService language,
         ILogger<StatisticsViewModel> logger) : base(Strings.NavStatistics, Strings.StatisticsDescription)
     {
+        _language = language;
         _stats = stats;
         _history = history;
         _session = session;
@@ -288,7 +291,8 @@ public sealed partial class StatisticsViewModel : SectionViewModel
 
     private void BuildCharts(StatisticsResult r)
     {
-        var labels = r.Days.Select(d => d.Date.ToString("dd/MM", CultureInfo.InvariantCulture)).ToArray();
+        var dayPattern = ShortDayMonthPattern(CultureInfo.CurrentCulture);
+        var labels = r.Days.Select(d => d.Date.ToString(dayPattern, CultureInfo.CurrentCulture)).ToArray();
         StackedXAxes[0].Labels = labels;
         TrendXAxes[0].Labels = labels;
 
@@ -414,6 +418,8 @@ public sealed partial class StatisticsViewModel : SectionViewModel
         try
         {
             var zone = _clock.LocalZone;
+            // Textos en el idioma de la app; separador y decimales de la región de Windows (así Excel separa bien).
+            var formatCulture = _language.OsFormatCulture;
             var count = await Background.RunAsync(async () =>
             {
                 var segments = await _history.GetAsync(r.From, r.To);
@@ -423,7 +429,7 @@ public sealed partial class StatisticsViewModel : SectionViewModel
                 {
                     await using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
                     {
-                        await CsvExporter.WriteAsync(stream, segments, zone);
+                        await CsvExporter.WriteAsync(stream, segments, zone, formatCulture);
                     }
 
                     File.Move(temp, path, overwrite: true);
@@ -460,7 +466,20 @@ public sealed partial class StatisticsViewModel : SectionViewModel
     private DateOnly Today() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_clock.UtcNow, _clock.LocalZone).DateTime);
 
-    private static string FormatDate(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// Día y mes compactos para el eje del gráfico: el patrón de fecha corta de la cultura sin el año (dd/MM, M/d,
+    /// dd.MM...). <see cref="DateTimeFormatInfo.MonthDayPattern"/> queda como respaldo: es más largo ("d MMMM").
+    /// </summary>
+    internal static string ShortDayMonthPattern(CultureInfo culture)
+    {
+        var info = culture.DateTimeFormat;
+        var pattern = System.Text.RegularExpressions.Regex.Replace(
+            info.ShortDatePattern, @"^y+[^dM]*|[^dM]*y+[^dM]*$|y+[^dM]*", "");
+        return pattern.Contains('d') && pattern.Contains('M') ? pattern : info.MonthDayPattern;
+    }
+
+    /// <summary>Fecha corta de la cultura de formatos activa.</summary>
+    private static string FormatDate(DateOnly d) => d.ToString("d", CultureInfo.CurrentCulture);
 
     /// <summary>"h:mm".</summary>
     private static string Hm(TimeSpan t)

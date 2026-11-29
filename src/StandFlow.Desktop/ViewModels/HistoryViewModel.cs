@@ -70,7 +70,7 @@ public sealed class HistoryRow
 
     public DateTime EndLocal { get; }
 
-    public string DateText => StartLocal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    public string DateText => StartLocal.ToString("d", CultureInfo.CurrentCulture);
 
     public string StartText => StartLocal.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 

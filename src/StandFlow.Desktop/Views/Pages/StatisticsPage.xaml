@@ -8,7 +8,6 @@
       xmlns:res="clr-namespace:StandFlow.Desktop.Resources"
       xmlns:vm="clr-namespace:StandFlow.Desktop.ViewModels"
       mc:Ignorable="d"
-      xml:lang="es-CL"
       d:DataContext="{d:DesignInstance Type=vm:StatisticsViewModel}"
       Title="{Binding Title}"
       AutomationProperties.Name="{Binding Title}">

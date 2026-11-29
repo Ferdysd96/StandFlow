@@ -7,14 +7,20 @@ using StandFlow.Domain.Statistics;
 namespace StandFlow.Application.Export;
 
 /// <summary>
-/// Exporta segmentos a CSV: UTF-8 con BOM y CRLF. Los textos van en el idioma activo y el separador de campos y
-/// los decimales siguen la cultura de formatos (Excel abre bien el archivo en la región del usuario).
+/// Exporta segmentos a CSV: UTF-8 con BOM y CRLF. Los textos y encabezados van en el idioma activo de la app
+/// (<see cref="CultureInfo.CurrentUICulture"/>); el separador de campos y los decimales salen de
+/// <paramref name="formatCulture"/>, que debe ser la cultura de formatos de Windows, porque Excel separa columnas
+/// con el separador de lista de la configuración regional del sistema y no con el idioma elegido en la app.
 /// </summary>
 public static class CsvExporter
 {
-    public static async Task WriteAsync(Stream output, IEnumerable<SegmentRecord> segs, TimeZoneInfo zone)
+    /// <param name="formatCulture">
+    /// Cultura de la que salen separador y decimales; null usa <see cref="CultureInfo.CurrentCulture"/>.
+    /// </param>
+    public static async Task WriteAsync(
+        Stream output, IEnumerable<SegmentRecord> segs, TimeZoneInfo zone, CultureInfo? formatCulture = null)
     {
-        var culture = CultureInfo.CurrentCulture;
+        var culture = formatCulture ?? CultureInfo.CurrentCulture;
         var separator = culture.TextInfo.ListSeparator;
         var sb = new StringBuilder();
         sb.Append(string.Join(separator, Messages.CsvColumns.Split('|'))).Append("\r\n");
