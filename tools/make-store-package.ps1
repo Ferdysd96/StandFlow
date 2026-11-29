@@ -91,7 +91,7 @@ $manifest = $manifest.Replace('Version="1.0.0.0"', "Version=`"$Version`"")
 
 $assets = Join-Path $layout 'Resources\Assets'
 New-Item -ItemType Directory -Force $assets | Out-Null
-foreach ($logo in 'StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png') {
+foreach ($logo in 'StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png', 'Wide310x150Logo.png') {
     Copy-Item (Join-Path $PWD "src\StandFlow.Desktop\Resources\Assets\$logo") $assets
 }
 

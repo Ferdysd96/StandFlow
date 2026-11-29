@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Manifiesto del paquete MSIX (solo se usa con -p:StorePackage=true; ver StandFlow.Desktop.csproj).
+  Plantilla del manifiesto MSIX para Microsoft Store. La usa tools/make-store-package.ps1, que
+  reemplaza los marcadores REEMPLAZAR-* con los valores de Partner Center.
 
   ANTES DE SUBIR A PARTNER CENTER reemplaza los marcadores con los valores de la sección
   "Identidad del producto" (Product identity) de tu app reservada:
@@ -31,7 +32,11 @@
   </Dependencies>
 
   <Resources>
+    <Resource Language="en" />
+    <Resource Language="de" />
     <Resource Language="es" />
+    <Resource Language="fr" />
+    <Resource Language="pt-BR" />
   </Resources>
 
   <Applications>
@@ -42,7 +47,9 @@
                           Description="Gestor de escritorio de pie: alterna sentado, de pie y movimiento durante la jornada."
                           BackgroundColor="transparent"
                           Square150x150Logo="Resources\Assets\Square150x150Logo.png"
-                          Square44x44Logo="Resources\Assets\Square44x44Logo.png" />
+                          Square44x44Logo="Resources\Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Resources\Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
       <Extensions>
         <!-- Inicio con Windows: el usuario lo activa desde Configuración. Windows no lee la clave Run en apps empaquetadas. -->
         <desktop:Extension Category="windows.startupTask"
