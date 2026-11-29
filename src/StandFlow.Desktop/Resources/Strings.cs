@@ -3,7 +3,7 @@ using System.Resources;
 
 namespace StandFlow.Desktop.Resources;
 
-/// <summary>Acceso tipado a los textos de <c>Strings.resx</c> (recurso neutro, en español). Usable desde XAML con x:Static.</summary>
+/// <summary>Acceso tipado a los textos de <c>Strings.resx</c> (recurso neutro, en inglés; el español y los demás idiomas están en archivos satélite <c>*.xx.resx</c>). Usable desde XAML con x:Static.</summary>
 public static class Strings
 {
     private static readonly ResourceManager Manager =
@@ -303,6 +303,6 @@ public static class Strings
         string.Format(CultureInfo.CurrentCulture, format, args);
 
     private static string Get(string name) =>
-        Manager.GetString(name, CultureInfo.InvariantCulture)
+        Manager.GetString(name, CultureInfo.CurrentUICulture)
         ?? throw new InvalidOperationException($"Falta el texto '{name}' en Strings.resx.");
 }

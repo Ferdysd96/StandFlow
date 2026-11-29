@@ -3,7 +3,7 @@ using System.Resources;
 
 namespace StandFlow.Application.Resources;
 
-/// <summary>Acceso tipado a los textos de notificación de <c>Messages.resx</c> (recurso neutro, en español).</summary>
+/// <summary>Acceso tipado a los textos de notificación de <c>Messages.resx</c> (recurso neutro, en inglés; el español y los demás idiomas están en archivos satélite <c>*.xx.resx</c>).</summary>
 internal static class Messages
 {
     private static readonly ResourceManager Manager =
@@ -79,6 +79,6 @@ internal static class Messages
         string.Format(CultureInfo.CurrentCulture, template, args);
 
     private static string Get(string name) =>
-        Manager.GetString(name, CultureInfo.InvariantCulture)
+        Manager.GetString(name, CultureInfo.CurrentUICulture)
         ?? throw new InvalidOperationException($"Falta el texto '{name}' en Messages.resx.");
 }

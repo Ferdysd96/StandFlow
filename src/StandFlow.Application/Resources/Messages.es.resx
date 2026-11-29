@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TransitionToStandingTitle" xml:space="preserve">
+    <value>Es momento de trabajar de pie</value>
+  </data>
+  <data name="TransitionToStandingBody" xml:space="preserve">
+    <value>Llevas {0} min sentado.</value>
+    <comment>{0} = minutos sentado</comment>
+  </data>
+  <data name="TransitionToSittingTitle" xml:space="preserve">
+    <value>Es momento de sentarte</value>
+  </data>
+  <data name="TransitionToSittingBody" xml:space="preserve">
+    <value>{0} completado.</value>
+    <comment>{0} = nombre de la actividad actual</comment>
+  </data>
+  <data name="TransitionToMovementTitle" xml:space="preserve">
+    <value>Camina o estírate durante {0} minutos</value>
+    <comment>{0} = minutos de movimiento del perfil</comment>
+  </data>
+  <data name="TransitionToMovementBody" xml:space="preserve">
+    <value>Buen momento para moverte.</value>
+  </data>
+  <data name="TransitionReminderBody" xml:space="preserve">
+    <value>Recordatorio</value>
+  </data>
+  <data name="EarlyReminderTitle" xml:space="preserve">
+    <value>En {0} min te toca: {1}</value>
+    <comment>{0} = minutos de anticipación, {1} = próxima actividad</comment>
+  </data>
+  <data name="GoalTitle" xml:space="preserve">
+    <value>¡Has alcanzado tu objetivo diario!</value>
+  </data>
+  <data name="GoalBody" xml:space="preserve">
+    <value>{0} min de pie hoy.</value>
+    <comment>{0} = objetivo diario de pie en minutos</comment>
+  </data>
+  <data name="StartPromptTitle" xml:space="preserve">
+    <value>¿Comenzar jornada?</value>
+  </data>
+  <data name="StartPromptBody" xml:space="preserve">
+    <value>Tu horario empieza a las {0}.</value>
+    <comment>{0} = hora de inicio HH:mm</comment>
+  </data>
+  <data name="EndPromptTitle" xml:space="preserve">
+    <value>¿Finalizar jornada?</value>
+  </data>
+  <data name="EndPromptBody" xml:space="preserve">
+    <value>Tu horario terminó a las {0}.</value>
+    <comment>{0} = hora de término HH:mm</comment>
+  </data>
+  <data name="ButtonConfirm" xml:space="preserve">
+    <value>Ya cambié</value>
+  </data>
+  <data name="ButtonSnooze" xml:space="preserve">
+    <value>Posponer {0} min</value>
+    <comment>{0} = minutos de posponer</comment>
+  </data>
+  <data name="ButtonExtend5" xml:space="preserve">
+    <value>+5 min</value>
+  </data>
+  <data name="ButtonStartDay" xml:space="preserve">
+    <value>Comenzar</value>
+  </data>
+  <data name="ButtonEndDay" xml:space="preserve">
+    <value>Finalizar</value>
+  </data>
+  <data name="ButtonKeepWorking" xml:space="preserve">
+    <value>Seguir trabajando</value>
+  </data>
+  <data name="ActivitySitting" xml:space="preserve">
+    <value>Sentado</value>
+  </data>
+  <data name="ActivityStanding" xml:space="preserve">
+    <value>De pie</value>
+  </data>
+  <data name="ActivityMovement" xml:space="preserve">
+    <value>Movimiento</value>
+  </data>
+  <data name="SettingsVolumeRange" xml:space="preserve">
+    <value>El volumen debe estar entre 0 y 100.</value>
+  </data>
+  <data name="SettingsEarlyReminderRange" xml:space="preserve">
+    <value>El recordatorio anticipado debe estar entre 0 y 10 minutos.</value>
+  </data>
+  <data name="SettingsSnoozeRange" xml:space="preserve">
+    <value>El tiempo de posponer debe estar entre 1 y 60 minutos.</value>
+  </data>
+  <data name="SettingsIdleRange" xml:space="preserve">
+    <value>El umbral de inactividad debe estar entre 1 y 60 minutos.</value>
+  </data>
+  <data name="SettingsStandingGoalRange" xml:space="preserve">
+    <value>El objetivo de tiempo de pie debe estar entre 0 y 600 minutos.</value>
+  </data>
+  <data name="SettingsMovementGoalRange" xml:space="preserve">
+    <value>El objetivo de movimiento debe estar entre 0 y 600 minutos.</value>
+  </data>
+  <data name="SettingsInvalidTransition" xml:space="preserve">
+    <value>El modo de transición no es válido.</value>
+  </data>
+  <data name="SettingsInvalidTheme" xml:space="preserve">
+    <value>El tema no es válido.</value>
+  </data>
+  <data name="SettingsInvalidHours" xml:space="preserve">
+    <value>La hora de fin de jornada debe ser posterior a la de inicio.</value>
+  </data>
+  <data name="SettingsNoWorkDays" xml:space="preserve">
+    <value>Selecciona al menos un día laboral.</value>
+  </data>
+  <data name="SettingsNameTooLongFormat" xml:space="preserve">
+    <value>El nombre para el saludo no puede tener más de {0} caracteres.</value>
+  </data>
+  <data name="ProfileActiveSettingsMissing" xml:space="preserve">
+    <value>El perfil activo no existe.</value>
+  </data>
+  <data name="ProfileActiveMissing" xml:space="preserve">
+    <value>El perfil activo ya no existe.</value>
+  </data>
+  <data name="ProfileNotFound" xml:space="preserve">
+    <value>El perfil no existe.</value>
+  </data>
+  <data name="ProfileBuiltInReadOnly" xml:space="preserve">
+    <value>Los perfiles integrados no se pueden modificar; duplícalo para personalizarlo.</value>
+  </data>
+  <data name="ProfileCannotDeleteActive" xml:space="preserve">
+    <value>No puedes eliminar el perfil activo.</value>
+  </data>
+  <data name="ProfileNameLengthFormat" xml:space="preserve">
+    <value>El nombre debe tener entre 1 y {0} caracteres.</value>
+  </data>
+  <data name="ProfileNameDuplicate" xml:space="preserve">
+    <value>Ya existe un perfil con ese nombre.</value>
+  </data>
+  <data name="ProfileDurationRangeFormat" xml:space="preserve">
+    <value>La duración de «{0}» debe estar entre {1} y {2} minutos.</value>
+  </data>
+  <data name="ProfileCopySuffix" xml:space="preserve">
+    <value> (copia)</value>
+  </data>
+  <data name="ProfileCopySuffixNumberedFormat" xml:space="preserve">
+    <value> (copia {0})</value>
+  </data>
+  <data name="ProfileNameBeginner" xml:space="preserve">
+    <value>Principiante</value>
+  </data>
+  <data name="ProfileNameBalanced" xml:space="preserve">
+    <value>Equilibrado</value>
+  </data>
+  <data name="ProfileNameModerate" xml:space="preserve">
+    <value>Moderado</value>
+  </data>
+  <data name="ProfileNameCustom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="CsvColumns" xml:space="preserve">
+    <value>Id|Fecha|Actividad|Inicio|Fin|PlanificadoMin|RealMin|PausadoMin|Estado|Motivo|Editado</value>
+  </data>
+  <data name="CsvYes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="CsvNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="CsvStatusCompleted" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="CsvStatusEndedEarly" xml:space="preserve">
+    <value>Terminada antes</value>
+  </data>
+  <data name="CsvStatusSkipped" xml:space="preserve">
+    <value>Omitida</value>
+  </data>
+  <data name="CsvStatusInterrupted" xml:space="preserve">
+    <value>Interrumpida</value>
+  </data>
+  <data name="CsvStatusInProgress" xml:space="preserve">
+    <value>En curso</value>
+  </data>
+  <data name="CsvReasonPlannedTransition" xml:space="preserve">
+    <value>Transición planificada</value>
+  </data>
+  <data name="CsvReasonAutoTransition" xml:space="preserve">
+    <value>Transición automática</value>
+  </data>
+  <data name="CsvReasonSkip" xml:space="preserve">
+    <value>Saltada</value>
+  </data>
+  <data name="CsvReasonManualSwitch" xml:space="preserve">
+    <value>Cambio manual</value>
+  </data>
+  <data name="CsvReasonReset" xml:space="preserve">
+    <value>Reinicio</value>
+  </data>
+  <data name="CsvReasonDayEnded" xml:space="preserve">
+    <value>Fin de jornada</value>
+  </data>
+  <data name="CsvReasonDayAutoEnded" xml:space="preserve">
+    <value>Fin automático</value>
+  </data>
+  <data name="CsvReasonRecoveredAfterCrash" xml:space="preserve">
+    <value>Recuperación</value>
+  </data>
+</root>
