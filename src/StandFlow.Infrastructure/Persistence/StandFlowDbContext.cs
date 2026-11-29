@@ -39,6 +39,7 @@ public class StandFlowDbContext(DbContextOptions<StandFlowDbContext> options) : 
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.DisplayName).IsRequired().HasMaxLength(GreetingName.MaxLength);
+            e.Property(x => x.Language).IsRequired().HasMaxLength(10);
             e.HasData(new UserSettings { Id = 1, ActiveProfileId = Seed.ModerateId });
         });
 

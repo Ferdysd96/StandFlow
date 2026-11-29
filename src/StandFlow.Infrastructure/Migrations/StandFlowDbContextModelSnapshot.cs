@@ -208,6 +208,11 @@ namespace StandFlow.Infrastructure.Migrations
                     b.Property<int>("IdleThresholdMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("MinimizeToTrayOnClose")
                         .HasColumnType("INTEGER");
 
@@ -259,6 +264,7 @@ namespace StandFlow.Infrastructure.Migrations
                             EarlyReminderMinutes = 1,
                             IdleAutoPause = true,
                             IdleThresholdMinutes = 5,
+                            Language = "",
                             MinimizeToTrayOnClose = true,
                             NotifyOutsideWorkHours = false,
                             PauseOnLock = true,

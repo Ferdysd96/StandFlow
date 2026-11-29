@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using StandFlow.Application.Abstractions;
+using StandFlow.Application.Localization;
 using StandFlow.Application.Resources;
 using StandFlow.Application.Sessions;
 using StandFlow.Domain;
@@ -48,6 +49,7 @@ public sealed class SettingsService(
             saved = Copy(s);
             saved.ActiveProfileId = stored.ActiveProfileId;
             saved.DisplayName = s.DisplayName.Trim();
+            saved.Language = LocalizationService.Normalize(s.Language);
             // Se guarda (y se anuncia) lo que el registro realmente quedó haciendo.
             saved.StartWithWindows = ApplyAutoStart(s.StartWithWindows);
             await settings.SaveAsync(saved);
@@ -112,6 +114,7 @@ public sealed class SettingsService(
         MinimizeToTrayOnClose = s.MinimizeToTrayOnClose,
         NotifyOutsideWorkHours = s.NotifyOutsideWorkHours,
         DisplayName = s.DisplayName,
+        Language = s.Language,
     };
 
     private static void Validate(UserSettings s)

@@ -25,4 +25,7 @@ public class UserSettings
     public bool NotifyOutsideWorkHours { get; set; }
     /// <summary>Nombre del saludo; vacío = usar el del usuario de Windows.</summary>
     public string DisplayName { get; set; } = "";
+
+    /// <summary>Idioma de la interfaz: vacío = idioma de Windows, o un código soportado (en, de, es, fr, pt-BR).</summary>
+    public string Language { get; set; } = "";
 }

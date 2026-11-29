@@ -68,6 +68,22 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public async Task Language_is_normalized_and_persisted()
+    {
+        await using var h = await Harness.CreateAsync();
+        var s = await h.Settings.GetAsync();
+        Assert.Equal("", s.Language);
+
+        s.Language = "pt-br";
+        await h.Settings.SaveAsync(s);
+        Assert.Equal("pt-BR", (await h.Db.Settings.GetAsync(Ct)).Language);
+
+        s.Language = "xx";
+        await h.Settings.SaveAsync(s);
+        Assert.Equal("", (await h.Db.Settings.GetAsync(Ct)).Language);
+    }
+
+    [Fact]
     public async Task Invalid_hours_rejected()
     {
         await using var h = await Harness.CreateAsync();
