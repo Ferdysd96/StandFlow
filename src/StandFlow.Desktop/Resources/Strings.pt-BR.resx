@@ -1,0 +1,901 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>StandFlow</value>
+  </data>
+  <data name="NavDashboard" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="NavRoutines" xml:space="preserve">
+    <value>Rotinas</value>
+  </data>
+  <data name="NavStatistics" xml:space="preserve">
+    <value>Estatísticas</value>
+  </data>
+  <data name="NavHistory" xml:space="preserve">
+    <value>Histórico</value>
+  </data>
+  <data name="NavSettings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="DashboardDescription" xml:space="preserve">
+    <value>Atividade em andamento, tempo restante e progresso da jornada.</value>
+  </data>
+  <data name="RoutinesDescription" xml:space="preserve">
+    <value>Crie, personalize e gerencie seus perfis de trabalho e pausas.</value>
+  </data>
+  <data name="StatisticsDescription" xml:space="preserve">
+    <value>Analise sua atividade, seu progresso e o cumprimento das metas.</value>
+  </data>
+  <data name="HistoryDescription" xml:space="preserve">
+    <value>Registro das suas sessões de atividade.</value>
+  </data>
+  <data name="SettingsDescription" xml:space="preserve">
+    <value>Configure o comportamento, as notificações e a experiência do StandFlow.</value>
+  </data>
+  <data name="TrayIdle" xml:space="preserve">
+    <value>Nenhuma jornada em andamento</value>
+  </data>
+  <data name="TrayRemainingFormat" xml:space="preserve">
+    <value>{0} min restantes</value>
+    <comment>{0} = minutos restantes del segmento</comment>
+  </data>
+  <data name="TrayAwaitingFormat" xml:space="preserve">
+    <value>Hora de mudar para {0}</value>
+    <comment>{0} = nombre de la próxima actividad</comment>
+  </data>
+  <data name="TrayPausedFormat" xml:space="preserve">
+    <value>Em pausa · {0}</value>
+    <comment>{0} = nombre de la actividad en pausa</comment>
+  </data>
+  <data name="TrayTooltipFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} = actividad, {1} = restante</comment>
+  </data>
+  <data name="TrayPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="TrayResume" xml:space="preserve">
+    <value>Retomar</value>
+  </data>
+  <data name="TrayNext" xml:space="preserve">
+    <value>Próxima atividade</value>
+  </data>
+  <data name="TrayOpenDashboard" xml:space="preserve">
+    <value>Abrir painel</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="ErrorDatabaseMessage" xml:space="preserve">
+    <value>Não foi possível abrir o banco de dados do StandFlow. O aplicativo será fechado.
+
+Consulte o registro em:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+  <data name="ErrorUnexpectedMessage" xml:space="preserve">
+    <value>Ocorreu um erro inesperado. O StandFlow tentará continuar funcionando.
+
+Detalhes em:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+  <data name="ErrorFatalMessage" xml:space="preserve">
+    <value>Ocorreu um erro grave e o StandFlow precisa ser fechado. Ao abri-lo novamente, sua jornada será recuperada.
+
+Detalhes em:
+{0}</value>
+    <comment>{0} = carpeta de logs</comment>
+  </data>
+  <data name="ErrorStartupMessage" xml:space="preserve">
+    <value>Não foi possível iniciar o StandFlow.
+
+{0}</value>
+    <comment>{0} = mensaje de la excepción</comment>
+  </data>
+  <data name="ActivitySitting" xml:space="preserve">
+    <value>Sentado</value>
+  </data>
+  <data name="ActivityStanding" xml:space="preserve">
+    <value>Em pé</value>
+  </data>
+  <data name="ActivityMovement" xml:space="preserve">
+    <value>Movimento</value>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="DurationHoursFormat" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="MovementOff" xml:space="preserve">
+    <value>Sem movimento</value>
+  </data>
+  <data name="BadgeActive" xml:space="preserve">
+    <value>Ativo</value>
+  </data>
+  <data name="BadgeBuiltIn" xml:space="preserve">
+    <value>Integrado</value>
+  </data>
+  <data name="RoutinesProfilesHeader" xml:space="preserve">
+    <value>Perfis de rotina</value>
+  </data>
+  <data name="RoutinesNewProfile" xml:space="preserve">
+    <value>Novo perfil</value>
+  </data>
+  <data name="ActionUse" xml:space="preserve">
+    <value>Usar</value>
+  </data>
+  <data name="ActionEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="ActionDuplicate" xml:space="preserve">
+    <value>Duplicar</value>
+  </data>
+  <data name="ActionDelete" xml:space="preserve">
+    <value>Excluir</value>
+  </data>
+  <data name="ActionSave" xml:space="preserve">
+    <value>Salvar</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="ActionActivate" xml:space="preserve">
+    <value>Ativar</value>
+  </data>
+  <data name="UseFormat" xml:space="preserve">
+    <value>Usar o perfil {0}</value>
+  </data>
+  <data name="EditFormat" xml:space="preserve">
+    <value>Editar o perfil {0}</value>
+  </data>
+  <data name="DuplicateFormat" xml:space="preserve">
+    <value>Duplicar o perfil {0}</value>
+  </data>
+  <data name="DeleteFormat" xml:space="preserve">
+    <value>Excluir o perfil {0}</value>
+  </data>
+  <data name="ProfileCardFormat" xml:space="preserve">
+    <value>Perfil {0}: sentado {1} min, em pé {2} min, movimento {3}</value>
+  </data>
+  <data name="EditorNewTitle" xml:space="preserve">
+    <value>Novo perfil</value>
+  </data>
+  <data name="EditorEditTitle" xml:space="preserve">
+    <value>Editar perfil</value>
+  </data>
+  <data name="EditorName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="EditorSitting" xml:space="preserve">
+    <value>Sentado (min)</value>
+  </data>
+  <data name="EditorStanding" xml:space="preserve">
+    <value>Em pé (min)</value>
+  </data>
+  <data name="EditorMovement" xml:space="preserve">
+    <value>Movimento (min)</value>
+  </data>
+  <data name="EditorMovementEnabled" xml:space="preserve">
+    <value>Incluir movimento</value>
+  </data>
+  <data name="EditorSave" xml:space="preserve">
+    <value>Salvar perfil</value>
+  </data>
+  <data name="DeleteTitle" xml:space="preserve">
+    <value>Excluir perfil</value>
+  </data>
+  <data name="DeleteMessageFormat" xml:space="preserve">
+    <value>Excluir o perfil «{0}»? Esta ação não pode ser desfeita.</value>
+  </data>
+  <data name="ScheduleHeader" xml:space="preserve">
+    <value>Jornada de trabalho</value>
+  </data>
+  <data name="ScheduleDays" xml:space="preserve">
+    <value>Dias de trabalho</value>
+  </data>
+  <data name="ScheduleStart" xml:space="preserve">
+    <value>Início da jornada</value>
+  </data>
+  <data name="ScheduleEnd" xml:space="preserve">
+    <value>Fim da jornada</value>
+  </data>
+  <data name="DayMonday" xml:space="preserve">
+    <value>Segunda-feira</value>
+  </data>
+  <data name="DayTuesday" xml:space="preserve">
+    <value>Terça-feira</value>
+  </data>
+  <data name="DayWednesday" xml:space="preserve">
+    <value>Quarta-feira</value>
+  </data>
+  <data name="DayThursday" xml:space="preserve">
+    <value>Quinta-feira</value>
+  </data>
+  <data name="DayFriday" xml:space="preserve">
+    <value>Sexta-feira</value>
+  </data>
+  <data name="DaySaturday" xml:space="preserve">
+    <value>Sábado</value>
+  </data>
+  <data name="DaySunday" xml:space="preserve">
+    <value>Domingo</value>
+  </data>
+  <data name="DayMondayShort" xml:space="preserve">
+    <value>Seg</value>
+  </data>
+  <data name="DayTuesdayShort" xml:space="preserve">
+    <value>Ter</value>
+  </data>
+  <data name="DayWednesdayShort" xml:space="preserve">
+    <value>Qua</value>
+  </data>
+  <data name="DayThursdayShort" xml:space="preserve">
+    <value>Qui</value>
+  </data>
+  <data name="DayFridayShort" xml:space="preserve">
+    <value>Sex</value>
+  </data>
+  <data name="DaySaturdayShort" xml:space="preserve">
+    <value>Sáb</value>
+  </data>
+  <data name="DaySundayShort" xml:space="preserve">
+    <value>Dom</value>
+  </data>
+  <data name="GoalsHeader" xml:space="preserve">
+    <value>Metas diárias</value>
+  </data>
+  <data name="GoalStanding" xml:space="preserve">
+    <value>Meta em pé (min)</value>
+  </data>
+  <data name="GoalMovement" xml:space="preserve">
+    <value>Meta de movimento (min, 0 = sem meta)</value>
+  </data>
+  <data name="ScheduleSave" xml:space="preserve">
+    <value>Salvar horário e metas</value>
+  </data>
+  <data name="ScheduleSavedMessage" xml:space="preserve">
+    <value>Horário e metas salvos.</value>
+  </data>
+  <data name="SettingsSavedMessage" xml:space="preserve">
+    <value>Configurações salvas.</value>
+  </data>
+  <data name="EstimateHeader" xml:space="preserve">
+    <value>Estimativa da jornada</value>
+  </data>
+  <data name="EstimateBasisActive" xml:space="preserve">
+    <value>Com o perfil ativo: {0}</value>
+  </data>
+  <data name="EstimateBasisEditing" xml:space="preserve">
+    <value>Com o perfil que você está editando</value>
+  </data>
+  <data name="EstimateWorkdayFormat" xml:space="preserve">
+    <value>Jornada de {0}</value>
+  </data>
+  <data name="EstimateLineFormat" xml:space="preserve">
+    <value>{0} ({1} %)</value>
+  </data>
+  <data name="EstimateMeets" xml:space="preserve">
+    <value>Atinge sua meta em pé</value>
+  </data>
+  <data name="EstimateNotMeets" xml:space="preserve">
+    <value>Não atinge sua meta em pé</value>
+  </data>
+  <data name="EstimateInvalid" xml:space="preserve">
+    <value>Defina uma jornada válida (o fim deve ser posterior ao início) para ver a estimativa.</value>
+  </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Aparência</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Escuro</value>
+  </data>
+  <data name="SettingsTransition" xml:space="preserve">
+    <value>Troca de atividade</value>
+  </data>
+  <data name="TransitionManual" xml:space="preserve">
+    <value>Confirmação manual</value>
+  </data>
+  <data name="TransitionAuto" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="AutoTransitionTitle" xml:space="preserve">
+    <value>Transição automática</value>
+  </data>
+  <data name="AutoTransitionMessage" xml:space="preserve">
+    <value>Com a transição automática, as atividades serão registradas sem que você confirme a mudança de postura.</value>
+  </data>
+  <data name="SettingsNotifications" xml:space="preserve">
+    <value>Notificações</value>
+  </data>
+  <data name="SettingsSoundEnabled" xml:space="preserve">
+    <value>Reproduzir som</value>
+  </data>
+  <data name="SettingsVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="SettingsTestSound" xml:space="preserve">
+    <value>Testar som</value>
+  </data>
+  <data name="SettingsEarlyReminder" xml:space="preserve">
+    <value>Lembrete antecipado (min, 0 = desativado)</value>
+  </data>
+  <data name="SettingsSnooze" xml:space="preserve">
+    <value>Adiar (min)</value>
+  </data>
+  <data name="SettingsNotifyOutside" xml:space="preserve">
+    <value>Avisar fora do horário de trabalho</value>
+  </data>
+  <data name="SettingsInactivity" xml:space="preserve">
+    <value>Inatividade</value>
+  </data>
+  <data name="SettingsIdleAutoPause" xml:space="preserve">
+    <value>Pausar automaticamente por inatividade</value>
+  </data>
+  <data name="SettingsIdleThreshold" xml:space="preserve">
+    <value>Limite de inatividade (min)</value>
+  </data>
+  <data name="SettingsSystem" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="SettingsPauseOnLock" xml:space="preserve">
+    <value>Pausar ao bloquear o Windows</value>
+  </data>
+  <data name="SettingsStartWithWindows" xml:space="preserve">
+    <value>Iniciar com o Windows</value>
+  </data>
+  <data name="SettingsMinimizeToTray" xml:space="preserve">
+    <value>Minimizar para a bandeja ao fechar</value>
+  </data>
+  <data name="SettingsData" xml:space="preserve">
+    <value>Dados</value>
+  </data>
+  <data name="SettingsOpenData" xml:space="preserve">
+    <value>Abrir pasta de dados</value>
+  </data>
+  <data name="SettingsOpenLogs" xml:space="preserve">
+    <value>Abrir pasta de registros</value>
+  </data>
+  <data name="SettingsSaveButton" xml:space="preserve">
+    <value>Salvar alterações</value>
+  </data>
+  <data name="ErrorSaveFailed" xml:space="preserve">
+    <value>Não foi possível salvar. Consulte o registro do aplicativo e tente novamente.</value>
+  </data>
+  <data name="ErrorOpenFolderFormat" xml:space="preserve">
+    <value>Não foi possível abrir a pasta {0}.</value>
+  </data>
+  <data name="DashboardIdleTitle" xml:space="preserve">
+    <value>Não há nenhuma jornada em andamento</value>
+  </data>
+  <data name="DashboardIdleHint" xml:space="preserve">
+    <value>Escolha com qual atividade você começa e inicie sua jornada.</value>
+  </data>
+  <data name="DashboardInitialActivity" xml:space="preserve">
+    <value>Atividade inicial</value>
+  </data>
+  <data name="DashboardStartDay" xml:space="preserve">
+    <value>Iniciar jornada</value>
+  </data>
+  <data name="DashboardActivityLabel" xml:space="preserve">
+    <value>Atividade</value>
+  </data>
+  <data name="DashboardNextLabel" xml:space="preserve">
+    <value>Próxima</value>
+  </data>
+  <data name="DashboardNextFormat" xml:space="preserve">
+    <value>{0} ({1} min)</value>
+  </data>
+  <data name="DashboardSwitchToLabel" xml:space="preserve">
+    <value>Mudar para</value>
+  </data>
+  <data name="DashboardSwitchToFormat" xml:space="preserve">
+    <value>Mudar para {0}</value>
+  </data>
+  <data name="DashboardMovementDisabled" xml:space="preserve">
+    <value>O movimento está desativado na rotina ativa.</value>
+  </data>
+  <data name="DashboardShortcutsHint" xml:space="preserve">
+    <value>Atalhos: Espaço pausa ou retoma · Ctrl+→ pula para a próxima atividade</value>
+  </data>
+  <data name="DashboardTimerFormat" xml:space="preserve">
+    <value>{0}: {1} {2}</value>
+  </data>
+  <data name="StateRunning" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="StateAwaiting" xml:space="preserve">
+    <value>Aguardando confirmação</value>
+  </data>
+  <data name="StatePausedFormat" xml:space="preserve">
+    <value>Em pausa ({0})</value>
+  </data>
+  <data name="PauseReasonManual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="PauseReasonIdle" xml:space="preserve">
+    <value>por inatividade</value>
+  </data>
+  <data name="PauseReasonLock" xml:space="preserve">
+    <value>computador bloqueado</value>
+  </data>
+  <data name="PauseReasonSuspend" xml:space="preserve">
+    <value>computador suspenso</value>
+  </data>
+  <data name="PauseReasonAppClosed" xml:space="preserve">
+    <value>aplicativo fechado</value>
+  </data>
+  <data name="PauseReasonRecovery" xml:space="preserve">
+    <value>recuperação</value>
+  </data>
+  <data name="CaptionRemaining" xml:space="preserve">
+    <value>Tempo restante</value>
+  </data>
+  <data name="CaptionOvertime" xml:space="preserve">
+    <value>Tempo extra</value>
+  </data>
+  <data name="CaptionPaused" xml:space="preserve">
+    <value>Em pausa</value>
+  </data>
+  <data name="ActionPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="ActionResume" xml:space="preserve">
+    <value>Retomar</value>
+  </data>
+  <data name="ActionSkip" xml:space="preserve">
+    <value>Pular</value>
+  </data>
+  <data name="ActionReset" xml:space="preserve">
+    <value>Reiniciar segmento</value>
+  </data>
+  <data name="ActionExtend5" xml:space="preserve">
+    <value>+5 min</value>
+  </data>
+  <data name="ActionConfirm" xml:space="preserve">
+    <value>Já troquei</value>
+  </data>
+  <data name="ActionSnoozeFormat" xml:space="preserve">
+    <value>Adiar {0} min</value>
+  </data>
+  <data name="ActionEndDay" xml:space="preserve">
+    <value>Encerrar jornada</value>
+  </data>
+  <data name="ActionKeepWorking" xml:space="preserve">
+    <value>Continuar trabalhando</value>
+  </data>
+  <data name="ActionDismiss" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="TodayHeader" xml:space="preserve">
+    <value>Hoje</value>
+  </data>
+  <data name="DurationShortFormat" xml:space="preserve">
+    <value>{0}:{1:00}</value>
+  </data>
+  <data name="GoalHeader" xml:space="preserve">
+    <value>Meta diária em pé</value>
+  </data>
+  <data name="GoalFormat" xml:space="preserve">
+    <value>{0} / {1} min</value>
+  </data>
+  <data name="GoalNone" xml:space="preserve">
+    <value>Nenhuma meta em pé configurada</value>
+  </data>
+  <data name="GoalMovementHeader" xml:space="preserve">
+    <value>Meta de movimento</value>
+  </data>
+  <data name="DistributionHeader" xml:space="preserve">
+    <value>Distribuição</value>
+  </data>
+  <data name="TimelineHeader" xml:space="preserve">
+    <value>Linha do tempo do dia</value>
+  </data>
+  <data name="TimelinePause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="TimelineTooltipFormat" xml:space="preserve">
+    <value>{0} · {1}–{2}</value>
+  </data>
+  <data name="NoActivityToday" xml:space="preserve">
+    <value>Ainda não há atividade registrada hoje.</value>
+  </data>
+  <data name="EndDayTitle" xml:space="preserve">
+    <value>Encerrar jornada</value>
+  </data>
+  <data name="EndDayMessage" xml:space="preserve">
+    <value>A atividade em andamento e a jornada de hoje serão encerradas. Deseja encerrá-la?</value>
+  </data>
+  <data name="EndPromptTitle" xml:space="preserve">
+    <value>Encerrar jornada?</value>
+  </data>
+  <data name="EndPromptMessage" xml:space="preserve">
+    <value>Seu horário de trabalho terminou. Você pode encerrar a jornada ou continuar trabalhando.</value>
+  </data>
+  <data name="RecoveryCrashFormat" xml:space="preserve">
+    <value>A sessão anterior foi encerrada inesperadamente; os dados foram salvos até {0}.</value>
+  </data>
+  <data name="RecoveryExitFormat" xml:space="preserve">
+    <value>A jornada anterior ficou aberta ao sair do aplicativo; ela foi encerrada às {0}.</value>
+  </data>
+  <data name="ErrorCommandFailed" xml:space="preserve">
+    <value>Não foi possível concluir a ação. Consulte o registro do aplicativo e tente novamente.</value>
+  </data>
+  <data name="PeriodToday" xml:space="preserve">
+    <value>Hoje</value>
+  </data>
+  <data name="PeriodYesterday" xml:space="preserve">
+    <value>Ontem</value>
+  </data>
+  <data name="PeriodThisWeek" xml:space="preserve">
+    <value>Esta semana</value>
+  </data>
+  <data name="PeriodPreviousWeek" xml:space="preserve">
+    <value>Semana anterior</value>
+  </data>
+  <data name="PeriodThisMonth" xml:space="preserve">
+    <value>Este mês</value>
+  </data>
+  <data name="PeriodPreviousMonth" xml:space="preserve">
+    <value>Mês anterior</value>
+  </data>
+  <data name="PeriodCustom" xml:space="preserve">
+    <value>Intervalo</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>Período</value>
+  </data>
+  <data name="RangeFrom" xml:space="preserve">
+    <value>De</value>
+  </data>
+  <data name="RangeTo" xml:space="preserve">
+    <value>Até</value>
+  </data>
+  <data name="StatSitting" xml:space="preserve">
+    <value>Sentado</value>
+  </data>
+  <data name="StatStanding" xml:space="preserve">
+    <value>Em pé</value>
+  </data>
+  <data name="StatMovement" xml:space="preserve">
+    <value>Movimento</value>
+  </data>
+  <data name="StatDailyAverage" xml:space="preserve">
+    <value>Média diária</value>
+  </data>
+  <data name="StatGoalsMet" xml:space="preserve">
+    <value>Metas cumpridas</value>
+  </data>
+  <data name="StatGoalsMetFormat" xml:space="preserve">
+    <value>{0} de {1} dias</value>
+  </data>
+  <data name="StatCompleted" xml:space="preserve">
+    <value>Sessões concluídas</value>
+  </data>
+  <data name="StatSkipped" xml:space="preserve">
+    <value>Sessões ignoradas</value>
+  </data>
+  <data name="StatCompliance" xml:space="preserve">
+    <value>Cumprimento</value>
+  </data>
+  <data name="StatComplianceFormat" xml:space="preserve">
+    <value>{0:0}%</value>
+  </data>
+  <data name="ChartPerDay" xml:space="preserve">
+    <value>Minutos por dia</value>
+  </data>
+  <data name="ChartStandingTrend" xml:space="preserve">
+    <value>Minutos em pé por dia</value>
+  </data>
+  <data name="ChartGoalLine" xml:space="preserve">
+    <value>Meta diária em pé</value>
+  </data>
+  <data name="ChartMinutesAxis" xml:space="preserve">
+    <value>Minutos</value>
+  </data>
+  <data name="ChartNoData" xml:space="preserve">
+    <value>Nenhuma atividade registrada neste período.</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>Exportar CSV</value>
+  </data>
+  <data name="ExportCsvTitle" xml:space="preserve">
+    <value>Exportar histórico para CSV</value>
+  </data>
+  <data name="ExportCsvFilter" xml:space="preserve">
+    <value>Arquivo CSV (*.csv)|*.csv</value>
+  </data>
+  <data name="ExportSuccessFormat" xml:space="preserve">
+    <value>{0} registros foram exportados para {1}.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Não foi possível exportar o arquivo. Verifique o caminho e as permissões e tente novamente.</value>
+  </data>
+  <data name="ExportDoneTitle" xml:space="preserve">
+    <value>Exportação concluída</value>
+  </data>
+  <data name="ExportErrorTitle" xml:space="preserve">
+    <value>Erro ao exportar</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Não foi possível carregar os dados. Consulte o registro do aplicativo e tente novamente.</value>
+  </data>
+  <data name="InvalidDates" xml:space="preserve">
+    <value>Selecione a data inicial e a final.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>A data inicial não pode ser posterior à final.</value>
+  </data>
+  <data name="HistoryColDate" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="HistoryColActivity" xml:space="preserve">
+    <value>Atividade</value>
+  </data>
+  <data name="HistoryColStart" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="HistoryColEnd" xml:space="preserve">
+    <value>Fim</value>
+  </data>
+  <data name="HistoryColPlanned" xml:space="preserve">
+    <value>Planejado</value>
+  </data>
+  <data name="HistoryColActual" xml:space="preserve">
+    <value>Real</value>
+  </data>
+  <data name="HistoryColPaused" xml:space="preserve">
+    <value>Pausado</value>
+  </data>
+  <data name="HistoryColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="HistoryColReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="HistoryColEdited" xml:space="preserve">
+    <value>Editado</value>
+  </data>
+  <data name="HistoryColActions" xml:space="preserve">
+    <value>Ações</value>
+  </data>
+  <data name="HistoryEmpty" xml:space="preserve">
+    <value>Não há registros no intervalo selecionado.</value>
+  </data>
+  <data name="HistoryEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="HistoryDelete" xml:space="preserve">
+    <value>Excluir</value>
+  </data>
+  <data name="YesText" xml:space="preserve">
+    <value>Sim</value>
+  </data>
+  <data name="NoText" xml:space="preserve">
+    <value>Não</value>
+  </data>
+  <data name="StatusInProgress" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="StatusCompleted" xml:space="preserve">
+    <value>Concluída</value>
+  </data>
+  <data name="StatusEndedEarly" xml:space="preserve">
+    <value>Encerrada antes</value>
+  </data>
+  <data name="StatusSkipped" xml:space="preserve">
+    <value>Ignorada</value>
+  </data>
+  <data name="StatusInterrupted" xml:space="preserve">
+    <value>Interrompida</value>
+  </data>
+  <data name="ReasonPlannedTransition" xml:space="preserve">
+    <value>Transição planejada</value>
+  </data>
+  <data name="ReasonAutoTransition" xml:space="preserve">
+    <value>Transição automática</value>
+  </data>
+  <data name="ReasonSkip" xml:space="preserve">
+    <value>Pulada</value>
+  </data>
+  <data name="ReasonManualSwitch" xml:space="preserve">
+    <value>Troca manual</value>
+  </data>
+  <data name="ReasonReset" xml:space="preserve">
+    <value>Reinício</value>
+  </data>
+  <data name="ReasonDayEnded" xml:space="preserve">
+    <value>Fim da jornada</value>
+  </data>
+  <data name="ReasonDayAutoEnded" xml:space="preserve">
+    <value>Fim automático</value>
+  </data>
+  <data name="ReasonRecoveredAfterCrash" xml:space="preserve">
+    <value>Recuperação</value>
+  </data>
+  <data name="EditDialogTitle" xml:space="preserve">
+    <value>Editar registro</value>
+  </data>
+  <data name="EditDialogSave" xml:space="preserve">
+    <value>Salvar</value>
+  </data>
+  <data name="EditDialogCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="EditFieldType" xml:space="preserve">
+    <value>Atividade</value>
+  </data>
+  <data name="EditFieldStart" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="EditFieldEnd" xml:space="preserve">
+    <value>Fim</value>
+  </data>
+  <data name="EditFieldStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="EditFieldTimeHint" xml:space="preserve">
+    <value>HH:mm:ss</value>
+  </data>
+  <data name="EditInvalidDateTime" xml:space="preserve">
+    <value>Data ou hora inválida. Use o formato HH:mm:ss.</value>
+  </data>
+  <data name="EditErrorNotFound" xml:space="preserve">
+    <value>Não encontrado</value>
+  </data>
+  <data name="EditErrorInProgress" xml:space="preserve">
+    <value>Não é possível editar a atividade em andamento</value>
+  </data>
+  <data name="EditErrorEndBeforeStart" xml:space="preserve">
+    <value>A hora de fim deve ser posterior ao início</value>
+  </data>
+  <data name="EditErrorOverlaps" xml:space="preserve">
+    <value>Sobrepõe-se a outra atividade registrada</value>
+  </data>
+  <data name="EditErrorEndInFuture" xml:space="preserve">
+    <value>A hora de fim não pode estar no futuro</value>
+  </data>
+  <data name="HistoryDeleteTitle" xml:space="preserve">
+    <value>Excluir registro</value>
+  </data>
+  <data name="HistoryDeleteMessageFormat" xml:space="preserve">
+    <value>O registro de {0} de {1} será excluído. Esta ação não pode ser desfeita.</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Excluir</value>
+  </data>
+  <data name="DeleteCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="DeletedNotice" xml:space="preserve">
+    <value>Registro excluído.</value>
+  </data>
+  <data name="EditedNotice" xml:space="preserve">
+    <value>Registro atualizado.</value>
+  </data>
+  <data name="AppTagline" xml:space="preserve">
+    <value>Standing Desk Manager</value>
+  </data>
+  <data name="ShellSessionActive" xml:space="preserve">
+    <value>Jornada ativa</value>
+  </data>
+  <data name="ShellSessionNone" xml:space="preserve">
+    <value>Nenhuma jornada ativa</value>
+  </data>
+  <data name="DashboardGreetingFormat" xml:space="preserve">
+    <value>Olá, {0}</value>
+  </data>
+  <data name="DashboardSubtitle" xml:space="preserve">
+    <value>Mantenha o equilíbrio, movimente-se e cuide da sua saúde.</value>
+  </data>
+  <data name="RoutinePillFormat" xml:space="preserve">
+    <value>Rotina: {0}</value>
+  </data>
+  <data name="SummaryHeader" xml:space="preserve">
+    <value>Resumo do dia</value>
+  </data>
+  <data name="ShareOfTimeFormat" xml:space="preserve">
+    <value>{0}% do tempo</value>
+  </data>
+  <data name="UpcomingHeader" xml:space="preserve">
+    <value>Próximas atividades</value>
+  </data>
+  <data name="UpcomingCurrentSuffix" xml:space="preserve">
+    <value>(atual)</value>
+  </data>
+  <data name="UpcomingRemainingSuffix" xml:space="preserve">
+    <value>restantes</value>
+  </data>
+  <data name="DayProgressHeader" xml:space="preserve">
+    <value>Progresso da jornada</value>
+  </data>
+  <data name="DurationLongHoursFormat" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="GoalDetailFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="ScheduleHint" xml:space="preserve">
+    <value>Defina seu horário de trabalho.</value>
+  </data>
+  <data name="GoalsHint" xml:space="preserve">
+    <value>Defina sua meta diária de tempo em pé e de movimento.</value>
+  </data>
+  <data name="SettingsAppearanceHint" xml:space="preserve">
+    <value>Personalize a aparência do aplicativo.</value>
+  </data>
+  <data name="SettingsNotificationsHint" xml:space="preserve">
+    <value>Receba lembretes para mudar de postura.</value>
+  </data>
+  <data name="SettingsSoundHint" xml:space="preserve">
+    <value>Reproduz um som junto com as notificações.</value>
+  </data>
+  <data name="SettingsInactivityHint" xml:space="preserve">
+    <value>Pausa automaticamente se nenhuma atividade do teclado ou do mouse for detectada.</value>
+  </data>
+  <data name="SettingsSystemHint" xml:space="preserve">
+    <value>Como o StandFlow se integra ao Windows.</value>
+  </data>
+  <data name="SettingsProfileHeader" xml:space="preserve">
+    <value>Perfil</value>
+  </data>
+  <data name="SettingsProfileHint" xml:space="preserve">
+    <value>Como o StandFlow cumprimenta você ao abrir o aplicativo.</value>
+  </data>
+  <data name="SettingsDisplayName" xml:space="preserve">
+    <value>Nome para a saudação</value>
+  </data>
+  <data name="SettingsDisplayNameHint" xml:space="preserve">
+    <value>Deixe em branco para usar seu nome de usuário do Windows.</value>
+  </data>
+  <data name="SettingsDataHint" xml:space="preserve">
+    <value>Onde seus dados e registros são armazenados.</value>
+  </data>
+  <data name="HistoryRecordsHeader" xml:space="preserve">
+    <value>Registros</value>
+  </data>
+  <data name="StatsTopHeader" xml:space="preserve">
+    <value>Resumo do período</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="SettingsLanguageHint" xml:space="preserve">
+    <value>Idioma da interface, das notificações e das exportações. É aplicado ao reiniciar o aplicativo.</value>
+  </data>
+  <data name="LanguageAutomatic" xml:space="preserve">
+    <value>Automático (idioma do Windows)</value>
+  </data>
+  <data name="LanguageRestartNotice" xml:space="preserve">
+    <value>Reinicie o StandFlow para aplicar o novo idioma.</value>
+  </data>
+  <data name="ActionRestartNow" xml:space="preserve">
+    <value>Reiniciar agora</value>
+  </data>
+</root>
