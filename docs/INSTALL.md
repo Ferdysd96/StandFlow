@@ -2,6 +2,14 @@
 
 Requiere Windows 10 (19041) o superior, 64 bits. No hace falta instalar .NET: el programa lo incluye.
 
+## Microsoft Store (recomendado)
+
+1. Abre el enlace oficial: <https://apps.microsoft.com/detail/9NQ5M09NRLB1>.
+2. Pulsa **Obtener** o **Instalar** y sigue las instrucciones de la Store.
+3. Las actualizaciones llegan automáticamente a través de la Store. No hace falta descargar nada más.
+
+Al instalarla desde la Store no aparece la advertencia de SmartScreen, porque la Store verifica la aplicación.
+
 ## Instalador
 
 1. Ejecuta `StandFlow-{versión}-setup.exe`. No pide permisos de administrador: se instala solo para tu usuario en `%LocalAppData%\Programs\StandFlow`.
