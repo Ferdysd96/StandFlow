@@ -20,7 +20,9 @@ No account. No telemetry. No servers: your data stays on your computer.
 
 ## Download
 
-StandFlow is being prepared for the **Microsoft Store**. Once it is published, the Store link will appear here. Until then, build it from source ([Development](#development)) or create the portable ZIP and installer with `build.ps1` ([Publishing](#publishing)).
+Install StandFlow from the **[Microsoft Store](https://apps.microsoft.com/detail/9NQ5M09NRLB1)** with one click. Updates arrive through the Store.
+
+You can also build it from source ([Development](#development)) or create the portable ZIP and installer with `build.ps1` ([Publishing](#publishing)).
 
 ## Requirements
 

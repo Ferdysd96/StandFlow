@@ -6,7 +6,9 @@ Temporizador de escritorio para alternar entre estar de pie y sentado. Aplicaci�
 
 ## Descarga
 
-StandFlow se está preparando para la **Microsoft Store**. Cuando se publique, el enlace aparecerá aquí. Mientras tanto, puedes compilarla desde el código fuente ([Desarrollo](#desarrollo)) o generar el ZIP portable y el instalador con `build.ps1` ([Publicación](#publicación)).
+Instala StandFlow desde la **[Microsoft Store](https://apps.microsoft.com/detail/9NQ5M09NRLB1)** con un clic. Las actualizaciones llegan por la Store.
+
+También puedes compilarla desde el código fuente ([Desarrollo](#desarrollo)) o generar el ZIP portable y el instalador con `build.ps1` ([Publicación](#publicación)).
 
 ## Requisitos
 
